@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+
+{% block title %}
+대시보드 | JPY Insight
+{% endblock %}
+
+{% block content %}
+
+<h1 class="page-title">대시보드</h1>
+
+<p class="page-description">
+
+    {% if user.is_demo %}
+        체험용 계정으로 엔화 투자 현황을 확인하세요.
+    {% else %}
+        {{ user.username }}님, 엔화 투자 현황을 확인하세요.
+    {% endif %}
+
+</p>
+
+<!-- 주요 데이터 카드 -->
+<div class="row g-3 mb-4">
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="dashboard-card">
+
+            <div class="card-label">현재 엔화 환율</div>
+
+            <div class="card-value">-- 원</div>
+
+            <small class="text-muted">
+                100 JPY 기준
+            </small>
+
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="dashboard-card">
+
+            <div class="card-label">보유 엔화</div>
+
+            <div class="card-value">
+                ¥{{ holding_amount|floatformat:"0g" }}
+            </div>
+
+            <small class="text-muted">
+                전체 매수량 - 매도량
+            </small>
+
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="dashboard-card">
+
+            <div class="card-label">평가손익</div>
+
+            <div class="card-value">-- 원</div>
+
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="dashboard-card">
+
+            <div class="card-label">투자 수익률</div>
+
+            <div class="card-value">-- %</div>
+
+        </div>
+    </div>
+
+</div>
+
+<!-- 최근 투자 기록 -->
+<div class="dashboard-card mb-4">
+
+    <h5 class="fw-bold mb-4">
+        최근 투자 기록
+    </h5>
+
+    <div class="table-responsive">
+
+        <table class="table align-middle mb-0">
+
+            <thead>
+                <tr>
+                    <th>거래 일시</th>
+                    <th>거래 유형</th>
+                    <th class="text-end">엔화 금액</th>
+                    <th class="text-end">거래 환율</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for transaction in recent_transactions %}
+
+                    <tr>
+
+                        <td>
+                            {{ transaction.traded_at|date:"Y.m.d H:i" }}
+                        </td>
+
+                        <td>
+
+                            {% if transaction.transaction_type == "BUY" %}
+
+                                <span class="badge text-bg-primary">
+                                    매수
+                                </span>
+
+                            {% else %}
+
+                                <span class="badge text-bg-danger">
+                                    매도
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                        <td class="text-end">
+                            ¥{{ transaction.amount_jpy|floatformat:"0g" }}
+                        </td>
+
+                        <td class="text-end">
+                            {{ transaction.rate|floatformat:"2g" }}원
+                        </td>
+
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+                        <td colspan="4"
+                            class="text-center text-muted py-5">
+
+                            아직 등록된 투자 기록이 없습니다.
+
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <small class="text-muted d-block mt-3">
+        거래 환율은 100엔당 원화 기준입니다.
+    </small>
+
+</div>
+
+<!-- 환율 그래프 영역 -->
+<div class="dashboard-card mb-4">
+
+    <h5 class="fw-bold">엔화 환율 추이</h5>
+
+    <div class="text-center text-muted py-5">
+        환율 데이터 및 그래프 연동 예정
+    </div>
+
+</div>
+
+<!-- AI 뉴스 영역 -->
+<div class="dashboard-card">
+
+    <h5 class="fw-bold">AI 경제 뉴스 브리핑</h5>
+
+    <div class="text-center text-muted py-4">
+        AI 경제 뉴스 연동 예정
+    </div>
+
+</div>
+
+{% endblock %}
