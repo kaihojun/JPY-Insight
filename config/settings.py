@@ -149,3 +149,33 @@ LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "dashboard:index"
 
 LOGOUT_REDIRECT_URL = "accounts:login"
+
+LOGGING = {
+    "version": 1,
+
+    "disable_existing_loggers": False,
+
+    "formatters": {
+        "exchange_formatter": {
+            "format": "[{asctime}] [{levelname}] [{name}] {message}",
+            "style": "{",
+            "datefmt": "%Y-%m-%d %H:%M:%S"
+        }
+    },
+
+    "handlers": {
+        "exchange_console": {
+            "class": "logging.StreamHandler",
+            "formatter": "exchange_formatter",
+            "level": "INFO"
+        }
+    },
+
+    "loggers": {
+        "exchange": {
+            "handlers": ["exchange_console"],
+            "level": "INFO",
+            "propagate": False
+        }
+    }
+}

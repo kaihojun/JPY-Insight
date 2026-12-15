@@ -54,35 +54,41 @@ AI 경제 뉴스 분석, 통계 분석 및 환율 예측 기능을
 
 - [x] DAY 01. 개발 환경 구축
 - [x] DAY 02. DB 설계 및 회원 관리
-- [ ] DAY 03. 환율 API 연동
+- [x] DAY 03. 환율 API 연동
 - [ ] DAY 04. 환율 시각화 및 대시보드
-- [ ] DAY 05. 투자 관리
-- [ ] DAY 06. AI 경제 뉴스 수집
+- [ ] DAY 05. 투자 포트폴리오 관리
+- [ ] DAY 06. 경제 뉴스 수집
 - [ ] DAY 07. AI 경제 뉴스 분석
 - [ ] DAY 08. 환율 통계 분석
-- [ ] DAY 09. ARIMA 환율 예측
-- [ ] DAY 10. 예측 성능 평가
-- [ ] DAY 11. 목표 환율 알림 (선택)
-- [ ] DAY 12. UI 디자인 개선
-- [ ] DAY 13. 통합 테스트
-- [ ] DAY 14. 포트폴리오 작성
+- [ ] DAY 09. ARIMA 기반 환율 예측
+- [ ] DAY 10. 예측 모델 성능 평가
+- [ ] DAY 11. 목표 환율 알림
+- [ ] DAY 12. UI/UX 개선
+- [ ] DAY 13. 통합 테스트 및 최적화
+- [ ] DAY 14. 프로젝트 최종 정리
 
-## 테스트
+## 자동화 테스트
 
-Django TestCase를 활용하여 회원 인증, 투자 데이터 관리,
-대시보드 및 사용자별 접근 제어 기능을 검증합니다.
+```bash
+python manage.py test accounts portfolio dashboard exchange -v 2
+```
 
 | 테스트 대상 | 테스트 수 | 결과 |
 |---|---:|---|
-| 회원 관리 | 11 | PASS |
-| 투자 관리 Service | 5 | PASS |
-| 대시보드 | 5 | PASS |
-| 합계 | 21 | PASS |
+| Accounts | 11 | PASS |
+| Portfolio | 5 | PASS |
+| Dashboard | 5 | PASS |
+| Exchange | 44 | PASS |
+| Total | 65 | PASS |
 
+- 테스트 실행일: 2026-12-15
+- 전체 테스트: 65개
 - 테스트 성공률: 100%
-- 테스트 실행 시간: 1.262초 (로컬 개발 환경 기준)
+- 실행 시간: 1.898초
 - 실패 및 오류: 0건
-- 테스트 DB: SQLite In-Memory Database
+
+외부 API 호출은 unittest.mock을 활용하여 대체하고,
+데이터베이스 테스트는 독립적인 SQLite 테스트 DB에서 수행합니다.
 
 ### 테스트 실행 방법
 
@@ -122,6 +128,69 @@ python manage.py create_demo_user
 - 일반 회원과 투자 데이터 분리
 - 읽기 전용 계정으로 설계
 - 투자 기록 변경 제한은 투자 관리 기능 구현 시 적용 예정
+
+### 환율 데이터 수집 및 관리
+
+- Frankfurter API 기반 최근 5년간 일별 환율 수집
+- Twelve Data API 기반 2분 주기 시장 환율 수집
+- 연도별 분할 수집을 통한 장기간 데이터 처리
+- 100 JPY 기준 KRW 환율 단위 통일
+- Decimal 기반 환율 정밀도 관리
+- Bulk Insert 및 Upsert를 통한 대량 데이터 저장
+- Unique Constraint를 통한 중복 저장 방지
+- Transaction 기반 데이터 무결성 관리
+- UTC 기준 관측 시간 저장 및 KST 변환
+- APScheduler 기반 자동 수집
+- API 장애 발생 시 기존 저장 데이터 활용
+- FRESH, STALE, UNAVAILABLE 상태 구분
+- Logging 기반 수집 결과 및 오류 관리
+
+## 환율 데이터 수집
+
+### 과거 5년치 환율 수집
+
+```bash
+python manage.py collect_daily_rates
+```
+
+### 최근 1년치 환율 수집
+
+```bash
+python manage.py collect_daily_rates --years 1
+```
+
+### 특정 기간 환율 수집
+
+```bash
+python manage.py collect_daily_rates --start-date 2025-01-06 --end-date 2025-01-10
+```
+
+### 최신 시장 환율 수집
+
+```bash
+python manage.py collect_market_rate
+```
+
+### 환율 자동 수집 스케줄러 실행
+
+```bash
+python manage.py run_exchange_scheduler
+```
+
+- 시장 환율: 2분마다 수집
+- 일별 환율: 매일 오전 9시 5분(KST) 갱신
+- 최근 7일간 일별 환율 재수집
+- Django 웹 서버와 독립적인 프로세스로 실행
+- 스케줄러는 단일 프로세스로 실행
+- Ctrl + C를 통한 정상 종료
+
+### 데이터 이용 안내
+
+실제 API 데이터는 데이터 제공자의 이용약관 및 허용 범위
+내에서 개인 개발 목적으로 사용합니다.
+
+외부 제출 및 공개 시에는 가상 시장 환율 데이터를 사용하며,
+API Key와 로컬 데이터베이스는 저장소에 포함하지 않습니다.
 
 ## 개발 상태
 
