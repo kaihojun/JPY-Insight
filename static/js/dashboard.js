@@ -473,7 +473,7 @@ document.addEventListener("DOMContentLoaded", function () {
             chartMessage.classList.remove("text-muted");
 
             chartMessage.classList.add("text-danger");
-            
+
             retryHistoryButton.classList.remove("d-none");
         } finally {
 
@@ -812,6 +812,100 @@ document.addEventListener("DOMContentLoaded", function () {
 
     }
 
+        // 투자 요약 카드 응답 검증
+    function isValidPortfolioCards(cards, notice) {
+
+        if (!cards || typeof cards !== "object") {
+            return false;
+        }
+
+        if (typeof notice !== "string") {
+            return false;
+        }
+
+        const requiredFields = [
+            "holding_amount",
+            "average_rate",
+            "remaining_cost",
+            "valuation_amount",
+            "realized_profit",
+            "unrealized_profit",
+            "unrealized_return_rate",
+            "total_profit"
+        ];
+
+        return requiredFields.every(function (field) {
+
+            const card = cards[field];
+
+            const element = document.querySelector(
+                `[data-portfolio-field="${field}"]`
+            );
+
+            return element !== null
+                && card !== null
+                && typeof card === "object"
+                && typeof card.text === "string"
+                && ["UP", "DOWN", "FLAT"].includes(card.direction);
+
+        });
+
+    }
+
+
+    // 투자 요약 카드 화면 갱신
+    function updatePortfolioCards(cards, notice) {
+
+        const elements = document.querySelectorAll(
+            "#portfolioSummary [data-portfolio-field]"
+        );
+
+        elements.forEach(function (element) {
+
+            const field = element.dataset.portfolioField;
+
+            const card = cards[field];
+
+            if (!card) {
+                return;
+            }
+
+            element.textContent = card.text;
+
+            element.classList.remove(
+                "rate-up",
+                "rate-down",
+                "rate-flat"
+            );
+
+            if (card.direction === "UP") {
+
+                element.classList.add("rate-up");
+
+            } else if (card.direction === "DOWN") {
+
+                element.classList.add("rate-down");
+
+            } else {
+
+                element.classList.add("rate-flat");
+
+            }
+
+        });
+
+        const noticeElement = document.getElementById(
+            "portfolioValuationNotice"
+        );
+
+        if (noticeElement) {
+
+            noticeElement.textContent = notice;
+
+        }
+
+    }
+
 
     // 최신 환율 화면 갱신
     function updateLatestSummary(result) {
@@ -954,6 +1048,17 @@ document.addEventListener("DOMContentLoaded", function () {
         comparisonNotice.textContent =
             "마지막 표시값입니다. 다시 로그인해 주세요.";
 
+        const portfolioNotice = document.getElementById(
+            "portfolioValuationNotice"
+        );
+
+        if (portfolioNotice) {
+
+            portfolioNotice.textContent =
+                "로그인 세션이 만료되어 투자 정보 갱신이 중단되었습니다.";
+
+        }
+
     }
 
 
@@ -1018,19 +1123,32 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
 
-            const result = await response.json();
+            const data = await response.json();
 
-            if (!isValidSummary(result)) {
+            // 환율 및 투자 정보 응답 검증
+            if (
+                !data ||
+                !isValidSummary(data.exchange_summary) ||
+                !isValidPortfolioCards(
+                    data.portfolio_cards,
+                    data.portfolio_notice
+                )
+            ) {
 
                 throw new Error(
-                    "잘못된 최신 환율 응답 형식입니다."
+                    "잘못된 환율 또는 투자 정보 응답입니다."
                 );
 
             }
 
+            // 최신 환율 화면 갱신
+            updateLatestSummary(data.exchange_summary);
 
-            // 정상 데이터 화면 반영
-            updateLatestSummary(result);
+            // 투자 요약 카드 화면 갱신
+            updatePortfolioCards(
+                data.portfolio_cards,
+                data.portfolio_notice
+            );
 
             lastRefreshedAt.textContent =
                 "마지막 조회 성공: " +
@@ -1071,6 +1189,17 @@ document.addEventListener("DOMContentLoaded", function () {
 
             comparisonNotice.textContent =
                 "조회 실패 · 마지막 표시값을 유지합니다.";
+
+            const noticeElement = document.getElementById(
+                "portfolioValuationNotice"
+            );
+
+            if (noticeElement) {
+
+                noticeElement.textContent =
+                    "투자 정보 갱신 실패: 마지막 조회 결과를 표시합니다.";
+
+            }
 
 
         } finally {

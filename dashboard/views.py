@@ -1,17 +1,23 @@
 import logging
 
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.db import DatabaseError
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
-from django.db import DatabaseError
+
+from exchange.exceptions import ExchangeDataError
+from exchange.services import get_latest_exchange_summary
 
 from portfolio.services import (
     get_user_transactions,
-    get_holding_amount
+    get_portfolio_summary
 )
 
-from exchange.services import get_latest_exchange_summary
-from exchange.exceptions import ExchangeDataError
+from portfolio.presentation import (
+    build_portfolio_cards,
+    get_portfolio_notice
+)
 
 
 logger = logging.getLogger("exchange.dashboard")
@@ -21,15 +27,15 @@ logger = logging.getLogger("exchange.dashboard")
 @login_required
 def index(request):
 
+    # 사용자별 투자 거래 조회
     transactions = get_user_transactions(request.user)
-
-    holding_amount = get_holding_amount(transactions)
 
     recent_transactions = transactions.order_by(
         "-traded_at",
         "-id"
     )[:5]
 
+    # 최신 환율 조회
     try:
 
         exchange_summary = get_latest_exchange_summary()
@@ -40,10 +46,46 @@ def index(request):
 
         exchange_summary = None
 
+    # 투자 요약 정보 조회
+    try:
+
+        portfolio_summary = get_portfolio_summary(
+            request.user,
+            exchange_summary=exchange_summary
+        )
+
+    except (DatabaseError, ValidationError):
+
+        logger.exception("대시보드 투자 정보 조회 실패")
+
+        portfolio_summary = None
+
+    # 화면 출력용 데이터 구성
+    portfolio_cards = build_portfolio_cards(
+        portfolio_summary
+    )
+
+    portfolio_notice = get_portfolio_notice(
+        portfolio_summary
+    )
+
     context = {
-        "holding_amount": holding_amount,
+
+        "holding_amount": (
+            portfolio_summary["holding_amount"]
+            if portfolio_summary is not None
+            else None
+        ),
+
         "recent_transactions": recent_transactions,
-        "exchange_summary": exchange_summary
+
+        "exchange_summary": exchange_summary,
+
+        "portfolio_summary": portfolio_summary,
+
+        "portfolio_cards": portfolio_cards,
+
+        "portfolio_notice": portfolio_notice
     }
 
     return render(

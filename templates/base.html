@@ -111,9 +111,10 @@
                     환율 조회
                 </span>
 
-                <span class="menu-link pending">
+                <a href="{% url 'portfolio:index' %}"
+                class="menu-link {% if request.resolver_match.namespace == 'portfolio' %}active{% endif %}">
                     투자 관리
-                </span>
+                </a>
 
                 <span class="menu-link pending">
                     AI 경제 뉴스

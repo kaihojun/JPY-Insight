@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}
+투자 거래 삭제 | JPY Insight
+{% endblock %}
+
+{% block content %}
+
+<div class="row justify-content-center">
+
+    <div class="col-lg-8 col-xl-6">
+
+        <div class="dashboard-card">
+
+            <!-- 페이지 제목 -->
+            <h2 class="fw-bold text-danger mb-3">
+
+                투자 거래 삭제
+
+            </h2>
+
+            <p class="text-muted">
+
+                선택한 거래 기록을 삭제하시겠습니까?
+
+            </p>
+
+
+            <!-- 삭제 실패 안내 -->
+            {% if error_message %}
+
+                <div class="alert alert-danger">
+
+                    {{ error_message }}
+
+                </div>
+
+            {% endif %}
+
+
+            <!-- 삭제 대상 거래 정보 -->
+            <div class="bg-light border rounded p-3 mb-4">
+
+                <div class="d-flex justify-content-between mb-3">
+
+                    <span class="text-muted">
+                        거래 유형
+                    </span>
+
+                    {% if item.transaction_type == "BUY" %}
+
+                        <span class="badge bg-primary">
+                            매수
+                        </span>
+
+                    {% else %}
+
+                        <span class="badge bg-danger">
+                            매도
+                        </span>
+
+                    {% endif %}
+
+                </div>
+
+
+                <div class="d-flex justify-content-between mb-3">
+
+                    <span class="text-muted">
+                        거래 엔화
+                    </span>
+
+                    <strong>
+                        ¥{{ item.amount_jpy|floatformat:"0g" }}
+                    </strong>
+
+                </div>
+
+
+                <div class="d-flex justify-content-between mb-3">
+
+                    <span class="text-muted">
+                        거래 환율
+                    </span>
+
+                    <strong>
+                        {{ item.rate|floatformat:"4g" }}원
+                    </strong>
+
+                </div>
+
+
+                <div class="d-flex justify-content-between">
+
+                    <span class="text-muted">
+                        거래 일시
+                    </span>
+
+                    <strong>
+                        {{ item.traded_at|date:"Y.m.d H:i:s" }}
+                    </strong>
+
+                </div>
+
+            </div>
+
+
+            <!-- 삭제 주의사항 -->
+            <div class="alert alert-warning small">
+
+                삭제 시 기존 투자 기록 및
+                수익률 계산에 영향을 줄 수 있습니다.
+
+                <br>
+
+                삭제된 기록은 자동으로 복구되지 않습니다.
+
+                <br>
+
+                기존 거래 내역에 문제가 발생하면
+                삭제가 제한됩니다.
+
+            </div>
+
+
+            <!-- 삭제 요청 -->
+            <form method="post">
+
+                {% csrf_token %}
+
+                <div class="d-flex justify-content-end gap-2">
+
+                    <a href="{% url 'portfolio:index' %}"
+                       class="btn btn-outline-secondary">
+
+                        취소
+
+                    </a>
+
+                    <button type="submit"
+                            class="btn btn-danger">
+
+                        거래 삭제
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

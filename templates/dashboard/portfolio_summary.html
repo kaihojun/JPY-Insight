@@ -1,0 +1,65 @@
+<!-- 투자 요약 정보 -->
+<section id="portfolioSummary" class="mb-4">
+
+    <div class="mb-3">
+
+        <h5 class="fw-bold mb-2">
+            나의 투자 현황
+        </h5>
+
+        <p id="portfolioValuationNotice"
+           class="text-muted small mb-0">
+
+            {{ portfolio_notice }}
+
+        </p>
+
+    </div>
+
+    <!-- 투자 요약 카드 -->
+    <div class="row g-3">
+
+        {% for key, card in portfolio_cards.items %}
+
+            <div class="col-12 col-sm-6 col-xl-3">
+
+                <div class="dashboard-card h-100">
+
+                    <p class="text-muted mb-2">
+
+                        {{ card.label }}
+
+                    </p>
+
+                    <h4
+                        data-portfolio-field="{{ key }}"
+                        class="fw-bold mb-0 text-break
+                        {% if card.direction == 'UP' %}
+                            rate-up
+                        {% elif card.direction == 'DOWN' %}
+                            rate-down
+                        {% else %}
+                            rate-flat
+                        {% endif %}">
+
+                        {{ card.text }}
+
+                    </h4>
+
+                </div>
+
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+    <p class="text-muted small mt-3 mb-0">
+
+        평균 매수 환율은 이동평균법으로 계산합니다.
+        미실현 수익률은 잔여 투자 원금 기준이며,
+        환전 수수료 및 세금은 반영하지 않습니다.
+
+    </p>
+
+</section>

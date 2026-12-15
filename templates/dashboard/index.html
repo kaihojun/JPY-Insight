@@ -24,7 +24,7 @@
 
 <!-- 환율 정보 영역 -->
 <div id="exchangeSummary"
-     data-latest-url="{% url 'exchange:latest_rate_api' %}"
+     data-latest-url="{% url 'portfolio:summary_api' %}"
      class="row g-3 mb-4">
 
     <!-- 현재 엔화 환율 -->
@@ -286,64 +286,7 @@
 
 </div>
 
-
-<!-- 투자 정보 영역 -->
-<div class="row g-3 mb-4">
-
-    <!-- 보유 엔화 -->
-    <div class="col-md-4">
-
-        <div class="dashboard-card h-100">
-
-            <p class="text-muted mb-2">
-                보유 엔화
-            </p>
-
-            <h3 class="fw-bold mb-0">
-                ¥{{ holding_amount|floatformat:"0g" }}
-            </h3>
-
-        </div>
-
-    </div>
-
-
-    <!-- 평가손익 -->
-    <div class="col-md-4">
-
-        <div class="dashboard-card h-100">
-
-            <p class="text-muted mb-2">
-                평가손익
-            </p>
-
-            <h3 class="fw-bold mb-0">
-                -- 원
-            </h3>
-
-        </div>
-
-    </div>
-
-
-    <!-- 수익률 -->
-    <div class="col-md-4">
-
-        <div class="dashboard-card h-100">
-
-            <p class="text-muted mb-2">
-                수익률
-            </p>
-
-            <h3 class="fw-bold mb-0">
-                -- %
-            </h3>
-
-        </div>
-
-    </div>
-
-</div>
+{% include "dashboard/portfolio_summary.html" %}
 
 <!-- 엔화 환율 추이 그래프 -->
 <div id="exchangeHistory"
@@ -524,6 +467,30 @@
 
 </div>
 
+
+<!-- 투자 거래 관리 버튼 -->
+<div class="d-flex justify-content-end
+            flex-wrap gap-2 mb-3">
+
+    <a href="{% url 'portfolio:index' %}"
+       class="btn btn-outline-primary">
+
+        전체 거래 내역
+
+    </a>
+
+    {% if not request.user.is_demo %}
+
+        <a href="{% url 'portfolio:create' %}"
+           class="btn btn-primary">
+
+            + 거래 등록
+
+        </a>
+
+    {% endif %}
+
+</div>
 
 <!-- 최근 투자 기록 -->
 <div class="dashboard-card mb-4">

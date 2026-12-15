@@ -1,0 +1,448 @@
+{% extends "base.html" %}
+
+{% block title %}
+투자 기록 | JPY Insight
+{% endblock %}
+
+{% block content %}
+
+<!-- 페이지 제목 -->
+<div class="d-flex justify-content-between
+            align-items-center flex-wrap gap-3 mb-4">
+
+    <div>
+
+        <h2 class="fw-bold mb-2">
+            나의 투자 기록
+        </h2>
+
+        <p class="text-muted mb-0">
+            엔화 매수 및 매도 거래 내역을 관리하세요.
+        </p>
+
+    </div>
+
+    {% if not request.user.is_demo %}
+
+        <a href="{% url 'portfolio:create' %}"
+           class="btn btn-primary">
+
+            + 거래 등록
+
+        </a>
+
+    {% endif %}
+
+</div>
+
+
+<!-- 체험용 계정 안내 -->
+{% if request.user.is_demo %}
+
+    <div class="alert alert-info">
+
+        체험용 계정에서는 투자 기록을 조회할 수 있으며,
+        거래 등록·수정·삭제는 제한됩니다.
+
+    </div>
+
+{% endif %}
+
+
+<!-- 전체 투자 요약 -->
+<div class="row g-3 mb-4">
+
+    <div class="col-md-4">
+
+        <div class="dashboard-card h-100">
+
+            <p class="text-muted mb-2">
+                총 매수 엔화
+            </p>
+
+            <h4 class="fw-bold mb-0">
+                ¥{{ totals.total_buy|floatformat:"0g" }}
+            </h4>
+
+        </div>
+
+    </div>
+
+
+    <div class="col-md-4">
+
+        <div class="dashboard-card h-100">
+
+            <p class="text-muted mb-2">
+                총 매도 엔화
+            </p>
+
+            <h4 class="fw-bold mb-0">
+                ¥{{ totals.total_sell|floatformat:"0g" }}
+            </h4>
+
+        </div>
+
+    </div>
+
+
+    <div class="col-md-4">
+
+        <div class="dashboard-card h-100">
+
+            <p class="text-muted mb-2">
+                현재 보유 엔화
+            </p>
+
+            <h4 class="fw-bold mb-0">
+                ¥{{ totals.holding_amount|floatformat:"0g" }}
+            </h4>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- 거래 내역 카드 -->
+<div class="dashboard-card mb-4">
+
+    <div class="d-flex justify-content-between
+                align-items-center flex-wrap gap-3 mb-4">
+
+        <h5 class="fw-bold mb-0">
+            거래 내역
+        </h5>
+
+        <span class="text-muted small">
+            조회 결과: {{ total_count }}건
+        </span>
+
+    </div>
+
+
+    <!-- 거래 유형 필터 -->
+    <div class="d-flex flex-wrap gap-2 mb-4">
+
+        <a href="{% url 'portfolio:index' %}?type=ALL"
+           class="btn {% if selected_type == 'ALL' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+
+            전체
+
+        </a>
+
+        <a href="{% url 'portfolio:index' %}?type=BUY"
+           class="btn {% if selected_type == 'BUY' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+
+            매수
+
+        </a>
+
+        <a href="{% url 'portfolio:index' %}?type=SELL"
+           class="btn {% if selected_type == 'SELL' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+
+            매도
+
+        </a>
+
+    </div>
+
+
+    {% if realized_error %}
+
+        <div class="alert alert-warning small">
+
+            거래별 실현손익을 계산하지 못했습니다.
+            기존 거래 내역은 정상적으로 조회할 수 있습니다.
+
+        </div>
+
+    {% endif %}
+    
+    <!-- 거래 내역 테이블 -->
+    <div class="table-responsive">
+
+        <table class="table table-hover align-middle">
+
+            <thead class="table-light">
+
+                <tr>
+
+                    <th>거래 일시</th>
+
+                    <th>거래 유형</th>
+
+                    <th class="text-end">
+                        거래 엔화
+                    </th>
+
+                    <th class="text-end">
+                        거래 환율
+                    </th>
+
+                    <th class="text-end">
+                        거래 금액
+                    </th>
+                    <th class="text-end">
+                        실현손익
+                    </th>
+
+                    {% if not request.user.is_demo %}
+
+                        <th class="text-center">
+                            관리
+                        </th>
+
+                    {% endif %}
+
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                {% for row in transaction_rows %}
+
+                    <tr>
+
+                        <!-- 거래 일시 -->
+                        <td class="text-nowrap">
+
+                            {{ row.transaction.traded_at|date:"Y.m.d H:i:s" }}
+
+                        </td>
+
+
+                        <!-- 거래 유형 -->
+                        <td>
+
+                            {% if row.transaction.transaction_type == "BUY" %}
+
+                                <span class="badge bg-primary">
+                                    매수
+                                </span>
+
+                            {% else %}
+
+                                <span class="badge bg-danger">
+                                    매도
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- 거래 엔화 수량 -->
+                        <td class="text-end text-nowrap">
+
+                            ¥{{ row.transaction.amount_jpy|floatformat:"0g" }}
+
+                        </td>
+
+
+                        <!-- 거래 환율 -->
+                        <td class="text-end text-nowrap">
+
+                            {{ row.transaction.rate|floatformat:"4g" }}원
+
+                        </td>
+
+
+                        <!-- 원화 거래 금액 -->
+                        <td class="text-end text-nowrap fw-semibold">
+
+                            {{ row.amount_krw|floatformat:"0g" }}원
+
+                        </td>
+
+                        <!-- 매도 거래별 실현손익 -->
+                        <td class="text-end text-nowrap fw-semibold">
+
+                            {% if row.realized_display %}
+
+                                <span class="
+                                    {% if row.realized_display.direction == 'UP' %}
+                                        rate-up
+                                    {% elif row.realized_display.direction == 'DOWN' %}
+                                        rate-down
+                                    {% else %}
+                                        rate-flat
+                                    {% endif %}">
+
+                                    {{ row.realized_display.text }}
+
+                                </span>
+
+                            {% else %}
+
+                                <span class="text-muted">
+
+                                    —
+
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- 거래 수정 및 삭제 -->
+                        {% if not request.user.is_demo %}
+
+                            <td class="text-center text-nowrap">
+
+                                <div class="d-flex justify-content-center gap-2">
+
+                                    <a href="{% url 'portfolio:edit' row.transaction.id %}"
+                                       class="btn btn-sm btn-outline-primary">
+
+                                        수정
+
+                                    </a>
+
+                                    <a href="{% url 'portfolio:delete' row.transaction.id %}"
+                                       class="btn btn-sm btn-outline-danger">
+
+                                        삭제
+
+                                    </a>
+
+                                </div>
+
+                            </td>
+
+                        {% endif %}
+
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+
+                        <td colspan="{% if request.user.is_demo %}6{% else %}7{% endif %}"
+                            class="text-center text-muted py-5">
+
+                            {% if selected_type == "BUY" %}
+
+                                등록된 매수 거래가 없습니다.
+
+                            {% elif selected_type == "SELL" %}
+
+                                등록된 매도 거래가 없습니다.
+
+                            {% else %}
+
+                                아직 등록된 투자 기록이 없습니다.
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <!-- 페이지네이션 -->
+    {% if page_obj.paginator.num_pages > 1 %}
+
+        <nav aria-label="투자 기록 페이지">
+
+            <ul class="pagination justify-content-center mt-4 mb-0">
+
+                <!-- 이전 페이지 -->
+                {% if page_obj.has_previous %}
+
+                    <li class="page-item">
+
+                        <a class="page-link"
+                           href="?type={{ selected_type }}&amp;page={{ page_obj.previous_page_number }}">
+
+                            이전
+
+                        </a>
+
+                    </li>
+
+                {% else %}
+
+                    <li class="page-item disabled">
+
+                        <span class="page-link">
+                            이전
+                        </span>
+
+                    </li>
+
+                {% endif %}
+
+
+                <!-- 현재 페이지 -->
+                <li class="page-item active"
+                    aria-current="page">
+
+                    <span class="page-link">
+
+                        {{ page_obj.number }}
+                        /
+                        {{ page_obj.paginator.num_pages }}
+
+                    </span>
+
+                </li>
+
+
+                <!-- 다음 페이지 -->
+                {% if page_obj.has_next %}
+
+                    <li class="page-item">
+
+                        <a class="page-link"
+                           href="?type={{ selected_type }}&amp;page={{ page_obj.next_page_number }}">
+
+                            다음
+
+                        </a>
+
+                    </li>
+
+                {% else %}
+
+                    <li class="page-item disabled">
+
+                        <span class="page-link">
+                            다음
+                        </span>
+
+                    </li>
+
+                {% endif %}
+
+            </ul>
+
+        </nav>
+
+    {% endif %}
+
+
+    <!-- 거래 금액 안내 -->
+    <div class="text-muted small mt-4">
+
+        환율은 100엔당 원화 기준이며,
+        거래 금액은 1원 단위로 반올림하여 표시합니다.
+        환전 수수료는 별도로 반영하지 않습니다.
+
+    </div>
+
+</div>
+
+{% endblock %}
