@@ -6,9 +6,11 @@ from unittest.mock import Mock, patch, call
 
 import requests
 
+from django.contrib.auth import get_user_model
 from django.core.management import call_command, CommandError
-from django.db import IntegrityError
-from django.test import SimpleTestCase, TestCase
+from django.db import IntegrityError, DatabaseError
+from django.test import SimpleTestCase, TestCase, Client
+from django.urls import reverse
 from django.utils import timezone
 
 from exchange.clients.http import request_json
@@ -37,13 +39,18 @@ from exchange.services import (
     collect_historical_rates,
     collect_market_rate,
     get_latest_market_rate,
-    get_market_rate_status
+    get_market_rate_status,
+    get_chart_period,
+    get_history_summary,
+    get_exchange_history,
+    get_previous_daily_rate,
+    calculate_rate_change,
+    get_latest_exchange_summary
 )
 
 from exchange.management.commands.run_exchange_scheduler import (
     Command as SchedulerCommand
 )
-
 
 TEST_NOW = datetime(2026, 12, 15, 3, 0, tzinfo=UTC)
 
@@ -1128,3 +1135,726 @@ class ExchangeSchedulerTests(SimpleTestCase):
         )
 
         scheduler.start.assert_called_once()
+
+
+class ExchangeChartServiceTests(SimpleTestCase):
+
+    def test_chart_periods(self):
+
+        end_date = date(2026, 12, 14)
+
+        expected = {
+            "1m": date(2026, 11, 14),
+            "3m": date(2026, 9, 14),
+            "6m": date(2026, 6, 14),
+            "1y": date(2025, 12, 14),
+            "5y": date(2021, 12, 14)
+        }
+
+        for period, start_date in expected.items():
+
+            with self.subTest(period=period):
+
+                self.assertEqual(
+                    get_chart_period(period, end_date),
+                    (start_date, end_date)
+                )
+
+
+    def test_month_end_and_leap_year(self):
+
+        self.assertEqual(
+            get_chart_period("1m", date(2026, 3, 31)),
+            (date(2026, 2, 28), date(2026, 3, 31))
+        )
+
+        self.assertEqual(
+            get_chart_period("1m", date(2024, 3, 31)),
+            (date(2024, 2, 29), date(2024, 3, 31))
+        )
+
+        self.assertEqual(
+            get_chart_period("1y", date(2024, 2, 29)),
+            (date(2023, 2, 28), date(2024, 2, 29))
+        )
+
+
+    def test_invalid_chart_period(self):
+
+        for period in ("10y", "", None, 30, []):
+
+            with self.subTest(period=period):
+
+                with self.assertRaises(ExchangeDataError):
+
+                    get_chart_period(period)
+
+
+    def test_history_summary(self):
+
+        daily_rates = [
+            {"rate": Decimal("900.0000")},
+            {"rate": Decimal("910.0000")},
+            {"rate": Decimal("920.0001")}
+        ]
+
+        result = get_history_summary(daily_rates)
+
+        self.assertEqual(
+            result["max"],
+            Decimal("920.0001")
+        )
+
+        self.assertEqual(
+            result["min"],
+            Decimal("900.0000")
+        )
+
+        self.assertEqual(
+            result["average"],
+            Decimal("910.0000")
+        )
+
+
+    def test_empty_history_summary(self):
+
+        self.assertEqual(
+            get_history_summary([]),
+            {
+                "max": None,
+                "min": None,
+                "average": None
+            }
+        )
+
+
+    def test_rate_change_directions(self):
+
+        cases = [
+            ("912.35", "908.53", "3.8200", "0.42", "UP"),
+            ("900", "920", "-20.0000", "-2.17", "DOWN"),
+            ("910", "910", "0.0000", "0.00", "FLAT")
+        ]
+
+        for current, previous, amount, percent, direction in cases:
+
+            with self.subTest(direction=direction):
+
+                result = calculate_rate_change(
+                    Decimal(current),
+                    Decimal(previous)
+                )
+
+                self.assertEqual(
+                    result["change_amount"],
+                    Decimal(amount)
+                )
+
+                self.assertEqual(
+                    result["change_percent"],
+                    Decimal(percent)
+                )
+
+                self.assertEqual(
+                    result["direction"],
+                    direction
+                )
+
+
+    def test_rate_change_rejects_invalid_values(self):
+
+        invalid_rates = [
+            Decimal("0"),
+            Decimal("-1"),
+            Decimal("NaN"),
+            Decimal("Infinity"),
+            None,
+            "910",
+            910.0
+        ]
+
+        for rate in invalid_rates:
+
+            with self.subTest(rate=rate):
+
+                with self.assertRaises(ExchangeDataError):
+
+                    calculate_rate_change(
+                        Decimal("910"),
+                        rate
+                    )
+
+                with self.assertRaises(ExchangeDataError):
+
+                    calculate_rate_change(
+                        rate,
+                        Decimal("910")
+                    )
+
+
+    def test_rate_change_tiny_movement(self):
+
+        result = calculate_rate_change(
+            Decimal("900.0001"),
+            Decimal("900.0000")
+        )
+
+        self.assertEqual(
+            result["change_amount"],
+            Decimal("0.0001")
+        )
+
+        self.assertEqual(
+            result["change_percent"],
+            Decimal("0.00")
+        )
+
+        self.assertEqual(
+            result["direction"],
+            "UP"
+        )
+
+class ExchangeChartDatabaseTests(TestCase):
+
+    @classmethod
+    def setUpTestData(cls):
+
+        DailyExchangeRate.objects.bulk_create([
+            DailyExchangeRate(
+                date=date(2026, 11, 13),
+                rate=Decimal("899.0000"),
+                source="Frankfurter"
+            ),
+            DailyExchangeRate(
+                date=date(2026, 11, 14),
+                rate=Decimal("900.0000"),
+                source="Frankfurter"
+            ),
+            DailyExchangeRate(
+                date=date(2026, 12, 10),
+                rate=Decimal("1000.0000"),
+                source="Other Source"
+            ),
+            DailyExchangeRate(
+                date=date(2026, 12, 11),
+                rate=Decimal("910.0000"),
+                source="Frankfurter"
+            ),
+            DailyExchangeRate(
+                date=date(2026, 12, 14),
+                rate=Decimal("920.0000"),
+                source="Frankfurter"
+            ),
+            DailyExchangeRate(
+                date=date(2026, 12, 15),
+                rate=Decimal("930.0000"),
+                source="Frankfurter"
+            )
+        ])
+
+
+    def test_history_range_source_and_order(self):
+
+        result = get_exchange_history(
+            "1m",
+            date(2026, 12, 14)
+        )
+
+        self.assertEqual(result["count"], 3)
+
+        self.assertEqual(
+            [item["date"] for item in result["data"]],
+            [
+                date(2026, 11, 14),
+                date(2026, 12, 11),
+                date(2026, 12, 14)
+            ]
+        )
+
+        self.assertEqual(
+            result["summary"]["max"],
+            Decimal("920.0000")
+        )
+
+        self.assertEqual(
+            result["summary"]["min"],
+            Decimal("900.0000")
+        )
+
+        self.assertEqual(
+            result["summary"]["average"],
+            Decimal("910.0000")
+        )
+
+
+    def test_empty_history(self):
+
+        result = get_exchange_history(
+            "1m",
+            date(2020, 1, 31)
+        )
+
+        self.assertEqual(result["count"], 0)
+        self.assertEqual(result["data"], [])
+        self.assertIsNone(result["summary"]["average"])
+
+
+    def test_previous_rate_skips_same_day_and_other_source(self):
+
+        previous = get_previous_daily_rate(
+            date(2026, 12, 15)
+        )
+
+        self.assertEqual(
+            previous.date,
+            date(2026, 12, 14)
+        )
+
+        previous = get_previous_daily_rate(
+            date(2026, 12, 11)
+        )
+
+        self.assertEqual(
+            previous.date,
+            date(2026, 11, 14)
+        )
+
+        self.assertEqual(previous.source, "Frankfurter")
+
+
+    def test_previous_rate_missing(self):
+
+        result = get_previous_daily_rate(
+            date(2026, 11, 13)
+        )
+
+        self.assertIsNone(result)
+
+
+    def test_latest_summary_uses_korean_date(self):
+
+        observed_at = datetime(
+            2026, 12, 14, 15, 30,
+            tzinfo=UTC
+        )
+
+        MarketExchangeRate.objects.create(
+            rate=Decimal("923.8200"),
+            observed_at=observed_at,
+            source="Twelve Data"
+        )
+
+        with patch(
+            "exchange.services.timezone.now",
+            return_value=observed_at + timedelta(seconds=60)
+        ):
+
+            result = get_latest_exchange_summary()
+
+        self.assertEqual(result["status"], "FRESH")
+
+        self.assertEqual(
+            result["observed_at"].date(),
+            date(2026, 12, 15)
+        )
+
+        self.assertEqual(
+            result["previous_date"],
+            date(2026, 12, 14)
+        )
+
+        self.assertEqual(
+            result["change_amount"],
+            Decimal("3.8200")
+        )
+
+        self.assertEqual(
+            result["change_percent"],
+            Decimal("0.42")
+        )
+
+
+    def test_latest_summary_missing_comparison(self):
+
+        DailyExchangeRate.objects.all().delete()
+
+        MarketExchangeRate.objects.create(
+            rate=Decimal("912.3500"),
+            observed_at=timezone.now(),
+            source="Twelve Data"
+        )
+
+        result = get_latest_exchange_summary()
+
+        self.assertEqual(
+            result["rate"],
+            Decimal("912.3500")
+        )
+
+        self.assertIsNone(result["previous_rate"])
+        self.assertIsNone(result["change_amount"])
+        self.assertIsNone(result["change_percent"])
+        self.assertIsNone(result["direction"])
+
+
+    def test_latest_summary_unavailable(self):
+
+        result = get_latest_exchange_summary()
+
+        self.assertEqual(
+            result["status"],
+            "UNAVAILABLE"
+        )
+
+        self.assertIsNone(result["rate"])
+        self.assertIsNone(result["observed_at"])
+        self.assertIsNone(result["age_seconds"])
+
+
+    def test_latest_summary_stale(self):
+
+        MarketExchangeRate.objects.create(
+            rate=Decimal("912.3500"),
+            observed_at=(
+                timezone.now() - timedelta(seconds=600)
+            ),
+            source="Twelve Data"
+        )
+
+        result = get_latest_exchange_summary()
+
+        self.assertEqual(result["status"], "STALE")
+        self.assertTrue(result["is_stale"])
+
+        self.assertEqual(
+            result["rate"],
+            Decimal("912.3500")
+        )        
+
+
+class ExchangeReadAPITests(TestCase):
+
+    @classmethod
+    def setUpTestData(cls):
+
+        cls.user = get_user_model().objects.create_user(
+            username="day04_api_user",
+            password="TestPassword123!"
+        )
+
+        cls.observed_at = timezone.now()
+
+        cls.today = timezone.localdate(
+            cls.observed_at
+        )
+
+        cls.previous_date = (
+            cls.today - timedelta(days=1)
+        )
+
+        DailyExchangeRate.objects.create(
+            date=cls.previous_date,
+            rate=Decimal("908.5300"),
+            source="Frankfurter"
+        )
+
+        MarketExchangeRate.objects.create(
+            rate=Decimal("912.3500"),
+            observed_at=cls.observed_at,
+            source="Twelve Data"
+        )
+
+
+    def setUp(self):
+
+        self.client.force_login(self.user)
+
+        self.latest_url = reverse(
+            "exchange:latest_rate_api"
+        )
+
+        self.history_url = reverse(
+            "exchange:rate_history_api"
+        )
+
+
+    def test_latest_api_json_response(self):
+
+        with patch(
+            "exchange.services.fetch_market_rate"
+        ) as market_fetch:
+
+            response = self.client.get(self.latest_url)
+
+            market_fetch.assert_not_called()
+
+        self.assertEqual(response.status_code, 200)
+
+        result = response.json()
+
+        self.assertEqual(result["rate"], "912.3500")
+        self.assertEqual(result["source"], "Twelve Data")
+        self.assertEqual(result["previous_rate"], "908.5300")
+        self.assertEqual(result["change_amount"], "3.8200")
+        self.assertEqual(result["change_percent"], "0.42")
+        self.assertEqual(result["direction"], "UP")
+
+        self.assertEqual(
+            result["previous_date"],
+            self.previous_date.isoformat()
+        )
+
+        self.assertEqual(
+            result["unit"],
+            "KRW_PER_100_JPY"
+        )
+
+
+    def test_history_api_default_period(self):
+
+        with patch(
+            "exchange.services.timezone.localdate",
+            return_value=self.today
+        ), patch(
+            "exchange.services.fetch_daily_rates"
+        ) as daily_fetch:
+
+            response = self.client.get(self.history_url)
+
+            daily_fetch.assert_not_called()
+
+        self.assertEqual(response.status_code, 200)
+
+        result = response.json()
+
+        self.assertEqual(result["period"], "1m")
+        self.assertEqual(result["count"], 1)
+
+        self.assertEqual(
+            result["summary"]["average"],
+            "908.5300"
+        )
+
+        self.assertEqual(
+            result["data"][0]["rate"],
+            "908.5300"
+        )
+
+
+    def test_history_api_supported_periods(self):
+
+        for period in ("1m", "3m", "6m", "1y", "5y"):
+
+            with self.subTest(period=period):
+
+                response = self.client.get(
+                    self.history_url,
+                    {"period": period}
+                )
+
+                self.assertEqual(
+                    response.status_code,
+                    200
+                )
+
+                self.assertEqual(
+                    response.json()["period"],
+                    period
+                )
+
+
+    def test_history_api_invalid_period(self):
+
+        for period in ("10y", "", "invalid"):
+
+            with self.subTest(period=period):
+
+                response = self.client.get(
+                    self.history_url,
+                    {"period": period}
+                )
+
+                self.assertEqual(
+                    response.status_code,
+                    400
+                )
+
+                self.assertEqual(
+                    response.json()["error"]["code"],
+                    "INVALID_PERIOD"
+                )
+
+
+    def test_api_requires_authentication(self):
+
+        anonymous_client = Client()
+
+        for url in (self.latest_url, self.history_url):
+
+            with self.subTest(url=url):
+
+                response = anonymous_client.get(url)
+
+                self.assertEqual(
+                    response.status_code,
+                    403
+                )
+
+                self.assertEqual(
+                    response.json()["error"]["code"],
+                    "AUTH_REQUIRED"
+                )
+
+
+    def test_api_rejects_unsupported_methods(self):
+
+        for url in (self.latest_url, self.history_url):
+
+            with self.subTest(url=url):
+
+                response = self.client.options(url)
+
+                self.assertEqual(
+                    response.status_code,
+                    405
+                )
+
+                self.assertEqual(
+                    response["Allow"],
+                    "GET"
+                )
+
+                self.assertEqual(
+                    response.json()["error"]["code"],
+                    "METHOD_NOT_ALLOWED"
+                )
+
+
+    def test_api_empty_data_returns_success(self):
+
+        DailyExchangeRate.objects.all().delete()
+        MarketExchangeRate.objects.all().delete()
+
+        latest_response = self.client.get(
+            self.latest_url
+        )
+
+        history_response = self.client.get(
+            self.history_url
+        )
+
+        self.assertEqual(latest_response.status_code, 200)
+        self.assertEqual(history_response.status_code, 200)
+
+        latest = latest_response.json()
+        history = history_response.json()
+
+        self.assertEqual(latest["status"], "UNAVAILABLE")
+        self.assertIsNone(latest["rate"])
+
+        self.assertEqual(history["count"], 0)
+        self.assertEqual(history["data"], [])
+
+        self.assertIsNone(
+            history["summary"]["average"]
+        )
+
+
+    def test_api_cache_control(self):
+
+        for url in (self.latest_url, self.history_url):
+
+            with self.subTest(url=url):
+
+                response = self.client.get(url)
+
+                self.assertEqual(
+                    response.status_code,
+                    200
+                )
+
+                self.assertIn(
+                    "no-store",
+                    response["Cache-Control"]
+                )
+
+                self.assertIn(
+                    "no-cache",
+                    response["Cache-Control"]
+                )
+
+
+    def test_api_database_error(self):
+
+        cases = [
+            (
+                self.latest_url,
+                "exchange.views.get_latest_exchange_summary"
+            ),
+            (
+                self.history_url,
+                "exchange.views.get_exchange_history"
+            )
+        ]
+
+        for url, target in cases:
+
+            with self.subTest(url=url):
+
+                with patch(
+                    target,
+                    side_effect=DatabaseError("Test DB error")
+                ):
+
+                    with self.assertLogs(
+                        "exchange.views",
+                        level="ERROR"
+                    ):
+
+                        response = self.client.get(url)
+
+                self.assertEqual(response.status_code, 503)
+
+                self.assertEqual(
+                    response.json()["error"]["code"],
+                    "DATABASE_ERROR"
+                )
+
+
+    def test_api_internal_data_error(self):
+
+        cases = [
+            (
+                self.latest_url,
+                "exchange.views.get_latest_exchange_summary"
+            ),
+            (
+                self.history_url,
+                "exchange.views.get_exchange_history"
+            )
+        ]
+
+        for url, target in cases:
+
+            with self.subTest(url=url):
+
+                with patch(
+                    target,
+                    side_effect=ExchangeDataError(
+                        "Test data error"
+                    )
+                ):
+
+                    with self.assertLogs(
+                        "exchange.views",
+                        level="ERROR"
+                    ):
+
+                        response = self.client.get(url)
+
+                self.assertEqual(response.status_code, 500)
+
+                self.assertEqual(
+                    response.json()["error"]["code"],
+                    "DATA_ERROR"
+                )

@@ -1,181 +1,644 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
+{% load static %}
 
 {% block title %}
 대시보드 | JPY Insight
 {% endblock %}
 
+
 {% block content %}
 
-<h1 class="page-title">대시보드</h1>
+<!-- 페이지 제목 -->
+<div class="mb-4">
 
-<p class="page-description">
+    <h2 class="fw-bold mb-2">
+        엔화 투자 대시보드
+    </h2>
 
-    {% if user.is_demo %}
-        체험용 계정으로 엔화 투자 현황을 확인하세요.
-    {% else %}
-        {{ user.username }}님, 엔화 투자 현황을 확인하세요.
-    {% endif %}
+    <p class="text-muted">
+        엔화 환율 및 투자 현황을 확인하세요.
+    </p>
 
-</p>
+</div>
 
-<!-- 주요 데이터 카드 -->
-<div class="row g-3 mb-4">
 
-    <div class="col-12 col-sm-6 col-xl-3">
-        <div class="dashboard-card">
+<!-- 환율 정보 영역 -->
+<div id="exchangeSummary"
+     data-latest-url="{% url 'exchange:latest_rate_api' %}"
+     class="row g-3 mb-4">
 
-            <div class="card-label">현재 엔화 환율</div>
+    <!-- 현재 엔화 환율 -->
+    <div class="col-md-6">
 
-            <div class="card-value">-- 원</div>
+        <div class="dashboard-card h-100">
 
-            <small class="text-muted">
-                100 JPY 기준
-            </small>
+            <p class="text-muted mb-2">
+                현재 엔화 환율
+            </p>
 
-        </div>
-    </div>
+            <h3 id="currentRate" class="fw-bold mb-2">
 
-    <div class="col-12 col-sm-6 col-xl-3">
-        <div class="dashboard-card">
+                {% if exchange_summary and exchange_summary.rate is not None %}
+                    {{ exchange_summary.rate|floatformat:"2g" }}원
+                {% else %}
+                    -- 원
+                {% endif %}
 
-            <div class="card-label">보유 엔화</div>
+            </h3>
 
-            <div class="card-value">
-                ¥{{ holding_amount|floatformat:"0g" }}
+            <!-- 환율 갱신 컨트롤 -->
+            <div class="exchange-refresh-controls mb-3">
+
+                <button type="button"
+                        id="refreshRateButton"
+                        class="btn btn-outline-primary btn-sm">
+
+                    <span id="refreshSpinner"
+                        class="spinner-border spinner-border-sm d-none"
+                        aria-hidden="true">
+                    </span>
+
+                    수동 갱신
+
+                </button>
+
+                <span id="autoRefreshStatus"
+                    class="text-muted small">
+
+                    30초마다 자동 조회
+
+                </span>
+
             </div>
 
-            <small class="text-muted">
-                전체 매수량 - 매도량
-            </small>
+            <div id="lastRefreshedAt"
+                class="text-muted small mb-2">
+
+                마지막 조회 성공: --
+
+            </div>
+
+            <div id="loginRequiredNotice"
+                class="small mb-2 d-none">
+
+                로그인 세션이 만료되었습니다.
+
+                <a href="{% url 'accounts:login' %}">
+                    다시 로그인
+                </a>
+
+            </div>
+
+            <!-- 환율 최신성 상태 -->
+            <div id="rateStatus"
+                 class="mb-2"
+                 role="status">
+
+                {% if exchange_summary is None %}
+
+                    <span class="text-danger">
+                        ● 환율 조회 실패
+                    </span>
+
+                {% elif exchange_summary.status == "FRESH" %}
+
+                    <span class="text-success">
+                        ● 최신 관측 환율
+                    </span>
+
+                {% elif exchange_summary.status == "STALE" %}
+
+                    <span class="text-warning">
+                        ● 갱신 지연
+                    </span>
+
+                {% else %}
+
+                    <span class="text-muted">
+                        ● 환율 데이터 없음
+                    </span>
+
+                {% endif %}
+
+            </div>
+
+            <!-- 환율 상세 정보 -->
+            <div class="exchange-rate-meta">
+
+                <div>
+                    100 JPY 기준 KRW
+                </div>
+
+                <div id="rateSource">
+                    출처: Twelve Data
+                </div>
+
+                <div id="rateObservedAt">
+
+                    {% if exchange_summary.observed_at %}
+
+                        관측 시간:
+                        {{ exchange_summary.observed_at|date:"Y.m.d H:i:s" }}
+
+                    {% else %}
+
+                        관측 시간: --
+
+                    {% endif %}
+
+                </div>
+
+                <div id="rateAge">
+
+                    {% if exchange_summary and exchange_summary.age_seconds is not None %}
+
+                        관측 후 {{ exchange_summary.age_seconds }}초 경과
+
+                    {% endif %}
+
+                </div>
+
+            </div>
 
         </div>
+
     </div>
 
-    <div class="col-12 col-sm-6 col-xl-3">
-        <div class="dashboard-card">
 
-            <div class="card-label">평가손익</div>
+    <!-- 직전 일별 환율 대비 -->
+    <div class="col-md-6">
 
-            <div class="card-value">-- 원</div>
+        <div class="dashboard-card h-100">
+
+            <p class="text-muted mb-2">
+                직전 일별 환율 대비
+            </p>
+
+            <!-- 변동률 -->
+            <h3 id="changePercent"
+                class="fw-bold mb-2
+                {% if exchange_summary.direction == 'UP' %}
+                    rate-up
+                {% elif exchange_summary.direction == 'DOWN' %}
+                    rate-down
+                {% else %}
+                    rate-flat
+                {% endif %}">
+
+                {% if exchange_summary and exchange_summary.change_percent is not None %}
+
+                    {% if exchange_summary.direction == "UP" %}
+                        ▲ +
+                    {% elif exchange_summary.direction == "DOWN" %}
+                        ▼
+                    {% endif %}
+
+                    {{ exchange_summary.change_percent|floatformat:"2g" }}%
+
+                {% else %}
+
+                    -- %
+
+                {% endif %}
+
+            </h3>
+
+            <!-- 변동액 -->
+            <div id="changeAmount"
+                 class="mb-2
+                 {% if exchange_summary.direction == 'UP' %}
+                     rate-up
+                 {% elif exchange_summary.direction == 'DOWN' %}
+                     rate-down
+                 {% else %}
+                     rate-flat
+                 {% endif %}">
+
+                {% if exchange_summary and exchange_summary.change_amount is not None %}
+
+                    {% if exchange_summary.direction == "UP" %}+{% endif %}{{ exchange_summary.change_amount|floatformat:"2g" }}원
+
+                {% else %}
+
+                    -- 원
+
+                {% endif %}
+
+            </div>
+
+            <!-- 비교 환율 상세 정보 -->
+            <div class="exchange-rate-meta">
+
+                <div id="previousRate">
+
+                    {% if exchange_summary and exchange_summary.previous_rate is not None %}
+
+                        비교 환율:
+                        {{ exchange_summary.previous_rate|floatformat:"2g" }}원
+
+                    {% else %}
+
+                        비교 환율: --
+
+                    {% endif %}
+
+                </div>
+
+                <div id="previousDate">
+
+                    {% if exchange_summary.previous_date %}
+
+                        비교 날짜:
+                        {{ exchange_summary.previous_date|date:"Y.m.d" }}
+
+                    {% else %}
+
+                        비교 날짜: --
+
+                    {% endif %}
+
+                </div>
+
+                <div>
+                    비교 출처: Frankfurter
+                </div>
+
+                <div class="comparison-description mt-2">
+                    서로 다른 출처의 환율을 비교한 값이며,
+                    공식 전일 종가 대비 등락률은 아닙니다.
+                </div>
+                
+                <div id="comparisonNotice">
+
+                    {% if exchange_summary.status == "STALE" %}
+
+                        마지막 관측 환율 기준으로 계산되었습니다.
+
+                    {% endif %}
+
+                </div>
+
+            </div>
 
         </div>
-    </div>
 
-    <div class="col-12 col-sm-6 col-xl-3">
-        <div class="dashboard-card">
-
-            <div class="card-label">투자 수익률</div>
-
-            <div class="card-value">-- %</div>
-
-        </div>
     </div>
 
 </div>
+
+
+<!-- 투자 정보 영역 -->
+<div class="row g-3 mb-4">
+
+    <!-- 보유 엔화 -->
+    <div class="col-md-4">
+
+        <div class="dashboard-card h-100">
+
+            <p class="text-muted mb-2">
+                보유 엔화
+            </p>
+
+            <h3 class="fw-bold mb-0">
+                ¥{{ holding_amount|floatformat:"0g" }}
+            </h3>
+
+        </div>
+
+    </div>
+
+
+    <!-- 평가손익 -->
+    <div class="col-md-4">
+
+        <div class="dashboard-card h-100">
+
+            <p class="text-muted mb-2">
+                평가손익
+            </p>
+
+            <h3 class="fw-bold mb-0">
+                -- 원
+            </h3>
+
+        </div>
+
+    </div>
+
+
+    <!-- 수익률 -->
+    <div class="col-md-4">
+
+        <div class="dashboard-card h-100">
+
+            <p class="text-muted mb-2">
+                수익률
+            </p>
+
+            <h3 class="fw-bold mb-0">
+                -- %
+            </h3>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- 엔화 환율 추이 그래프 -->
+<div id="exchangeHistory"
+     data-history-url="{% url 'exchange:rate_history_api' %}"
+     class="dashboard-card mb-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+
+        <h5 class="fw-bold mb-0">
+            엔화 환율 추이
+        </h5>
+
+        <span id="historyPeriodLabel"
+            class="text-muted small">
+            최근 1개월
+        </span>
+    </div>
+
+    <p class="text-muted small mb-3">
+        100 JPY 기준 KRW 환율 · Frankfurter
+    </p>
+
+    <!-- 기간별 환율 조회 버튼 -->
+    <div id="historyPeriodButtons"
+        class="history-period-buttons"
+        role="group"
+        aria-label="환율 조회 기간">
+
+        <button type="button"
+                class="btn btn-outline-primary active"
+                data-period="1m"
+                aria-pressed="true">
+            1개월
+        </button>
+
+        <button type="button"
+                class="btn btn-outline-primary"
+                data-period="3m"
+                aria-pressed="false">
+            3개월
+        </button>
+
+        <button type="button"
+                class="btn btn-outline-primary"
+                data-period="6m"
+                aria-pressed="false">
+            6개월
+        </button>
+
+        <button type="button"
+                class="btn btn-outline-primary"
+                data-period="1y"
+                aria-pressed="false">
+            1년
+        </button>
+
+        <button type="button"
+                class="btn btn-outline-primary"
+                data-period="5y"
+                aria-pressed="false">
+            5년
+        </button>
+
+    </div>
+
+    <!-- 그래프 출력 영역 -->
+    <div id="historyChartContainer"
+         class="exchange-chart-container"
+         hidden>
+
+        <canvas
+            id="exchangeRateChart"
+            role="img"
+            aria-label="일별 엔화 환율 추이 그래프">
+
+            엔화 환율 추이 그래프
+
+        </canvas>
+
+    </div>
+
+    <!-- 그래프 상태 메시지 -->
+    <p id="chartMessage"
+       class="text-muted small mt-3 mb-0"
+       role="status">
+
+        환율 데이터를 불러오는 중입니다.
+
+    </p>
+
+    <!-- 그래프 조회 재시도 -->
+    <button type="button"
+            id="retryHistoryButton"
+            class="btn btn-outline-secondary btn-sm mt-2 d-none">
+
+        다시 조회
+
+    </button>
+
+    <hr>
+
+    <!-- 기간별 요약 통계 -->
+    <div class="row g-3">
+
+        <!-- 최고 환율 -->
+        <div class="col-6 col-md-3">
+
+            <p class="text-muted small mb-1">
+                최고 환율
+            </p>
+
+            <h5 id="historyMax"
+                class="fw-bold rate-up mb-0">
+
+                -- 원
+
+            </h5>
+
+        </div>
+
+        <!-- 최저 환율 -->
+        <div class="col-6 col-md-3">
+
+            <p class="text-muted small mb-1">
+                최저 환율
+            </p>
+
+            <h5 id="historyMin"
+                class="fw-bold rate-down mb-0">
+
+                -- 원
+
+            </h5>
+
+        </div>
+
+        <!-- 평균 환율 -->
+        <div class="col-6 col-md-3">
+
+            <p class="text-muted small mb-1">
+                평균 환율
+            </p>
+
+            <h5 id="historyAverage"
+                class="fw-bold mb-0">
+
+                -- 원
+
+            </h5>
+
+        </div>
+
+        <!-- 관측 건수 -->
+        <div class="col-6 col-md-3">
+
+            <p class="text-muted small mb-1">
+                관측 건수
+            </p>
+
+            <h5 id="historyCount"
+                class="fw-bold mb-0">
+
+                -- 건
+
+            </h5>
+
+        </div>
+
+    </div>
+
+    <!-- 조회 기간 -->
+    <p id="historyRange"
+       class="text-muted small mt-3 mb-0">
+
+        조회 기간: --
+
+    </p>
+
+</div>
+
 
 <!-- 최근 투자 기록 -->
 <div class="dashboard-card mb-4">
 
-    <h5 class="fw-bold mb-4">
+    <h5 class="fw-bold mb-3">
         최근 투자 기록
     </h5>
 
-    <div class="table-responsive">
+    {% if recent_transactions %}
 
-        <table class="table align-middle mb-0">
+        <div class="table-responsive">
 
-            <thead>
-                <tr>
-                    <th>거래 일시</th>
-                    <th>거래 유형</th>
-                    <th class="text-end">엔화 금액</th>
-                    <th class="text-end">거래 환율</th>
-                </tr>
-            </thead>
+            <table class="table table-hover align-middle mb-2">
 
-            <tbody>
-
-                {% for transaction in recent_transactions %}
+                <thead>
 
                     <tr>
 
-                        <td>
-                            {{ transaction.traded_at|date:"Y.m.d H:i" }}
-                        </td>
+                        <th>거래 일시</th>
 
-                        <td>
+                        <th>거래 유형</th>
 
-                            {% if transaction.transaction_type == "BUY" %}
+                        <th>거래 금액</th>
 
-                                <span class="badge text-bg-primary">
-                                    매수
-                                </span>
-
-                            {% else %}
-
-                                <span class="badge text-bg-danger">
-                                    매도
-                                </span>
-
-                            {% endif %}
-
-                        </td>
-
-                        <td class="text-end">
-                            ¥{{ transaction.amount_jpy|floatformat:"0g" }}
-                        </td>
-
-                        <td class="text-end">
-                            {{ transaction.rate|floatformat:"2g" }}원
-                        </td>
+                        <th>거래 환율</th>
 
                     </tr>
 
-                {% empty %}
+                </thead>
 
-                    <tr>
-                        <td colspan="4"
-                            class="text-center text-muted py-5">
+                <tbody>
 
-                            아직 등록된 투자 기록이 없습니다.
+                    {% for transaction in recent_transactions %}
 
-                        </td>
-                    </tr>
+                        <tr>
 
-                {% endfor %}
+                            <!-- 거래 일시 -->
+                            <td>
+                                {{ transaction.traded_at|date:"Y.m.d H:i" }}
+                            </td>
 
-            </tbody>
+                            <!-- 거래 유형 -->
+                            <td>
 
-        </table>
+                                {% if transaction.transaction_type == "BUY" %}
 
-    </div>
+                                    <span class="badge bg-primary">
+                                        매수
+                                    </span>
 
-    <small class="text-muted d-block mt-3">
-        거래 환율은 100엔당 원화 기준입니다.
-    </small>
+                                {% else %}
+
+                                    <span class="badge bg-danger">
+                                        매도
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                            <!-- 거래 금액 -->
+                            <td>
+                                ¥{{ transaction.amount_jpy|floatformat:"0g" }}
+                            </td>
+
+                            <!-- 거래 환율 -->
+                            <td>
+                                {{ transaction.rate|floatformat:"2g" }}원
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <p class="text-muted small mb-0">
+            ※ 거래 환율은 100엔당 원화 기준입니다.
+        </p>
+
+    {% else %}
+
+        <p class="text-muted mb-0">
+            아직 등록된 투자 기록이 없습니다.
+        </p>
+
+    {% endif %}
 
 </div>
 
-<!-- 환율 그래프 영역 -->
+
+<!-- AI 경제 뉴스 -->
 <div class="dashboard-card mb-4">
 
-    <h5 class="fw-bold">엔화 환율 추이</h5>
+    <h5 class="fw-bold mb-3">
+        AI 경제 뉴스 분석
+    </h5>
 
-    <div class="text-center text-muted py-5">
-        환율 데이터 및 그래프 연동 예정
-    </div>
-
-</div>
-
-<!-- AI 뉴스 영역 -->
-<div class="dashboard-card">
-
-    <h5 class="fw-bold">AI 경제 뉴스 브리핑</h5>
-
-    <div class="text-center text-muted py-4">
-        AI 경제 뉴스 연동 예정
-    </div>
+    <p class="text-muted mb-0">
+        AI 기반 경제 뉴스 분석 기능은 추후 제공될 예정입니다.
+    </p>
 
 </div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+
+<script src="{% static 'js/dashboard.js' %}"></script>
 
 {% endblock %}

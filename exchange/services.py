@@ -1,3 +1,4 @@
+from calendar import monthrange
 from django.db import transaction
 from .models import DailyExchangeRate, MarketExchangeRate
 from datetime import date, datetime, timedelta, UTC
@@ -17,7 +18,13 @@ from .constants import (
     MARKET_RATE_STALE_SECONDS,
     RATE_STATUS_FRESH,
     RATE_STATUS_STALE,
-    RATE_STATUS_UNAVAILABLE
+    RATE_STATUS_UNAVAILABLE,
+    DEFAULT_CHART_PERIOD,
+    CHART_PERIODS,
+    RATE_CHANGE_PERCENT_PRECISION,
+    RATE_DIRECTION_UP,
+    RATE_DIRECTION_DOWN,
+    RATE_DIRECTION_FLAT
 )
 
 from .exceptions import ExchangeDataError
@@ -427,3 +434,281 @@ def get_market_rate_status(source=TWELVE_DATA_SOURCE):
         "age_seconds": age_seconds,
         "is_stale": is_stale
     }
+
+
+# 조회 기간 계산 함수 구현
+def get_chart_period(
+    period=DEFAULT_CHART_PERIOD,
+    end_date=None
+):
+
+    if not isinstance(period, str) or period not in CHART_PERIODS:
+
+        raise ExchangeDataError(
+            "지원하지 않는 환율 조회 기간입니다."
+        )
+
+    if end_date is None:
+
+        end_date = timezone.localdate() - timedelta(days=1)
+
+    if type(end_date) is not date:
+
+        raise ExchangeDataError(
+            "종료 날짜는 date 객체여야 합니다."
+        )
+
+    months = CHART_PERIODS[period]
+
+    total_months = (
+        end_date.year * 12
+        + end_date.month - 1
+        - months
+    )
+
+    target_year, month_index = divmod(
+        total_months,
+        12
+    )
+
+    target_month = month_index + 1
+
+    if target_year < 1:
+
+        raise ExchangeDataError(
+            "조회 기간이 날짜 범위를 벗어났습니다."
+        )
+
+    last_day = monthrange(
+        target_year,
+        target_month
+    )[1]
+
+    target_day = min(
+        end_date.day,
+        last_day
+    )
+
+    start_date = date(
+        target_year,
+        target_month,
+        target_day
+    )
+
+    return start_date, end_date
+
+
+# 기간별 일별 환율 조회 함수 구현
+def get_daily_rate_history(start_date, end_date):
+
+    if type(start_date) is not date or type(end_date) is not date:
+
+        raise ExchangeDataError(
+            "조회 기간은 date 객체로 입력해야 합니다."
+        )
+
+    if start_date > end_date:
+
+        raise ExchangeDataError(
+            "시작 날짜는 종료 날짜보다 늦을 수 없습니다."
+        )
+
+    queryset = (
+        DailyExchangeRate.objects
+        .filter(
+            date__range=(start_date, end_date),
+            source=FRANKFURTER_SOURCE
+        )
+        .order_by("date")
+        .values("date", "rate")
+    )
+
+    return list(queryset)
+
+
+# 기간별 환율 요약 통계 구현
+def get_history_summary(daily_rates):
+
+    if not daily_rates:
+
+        return {
+            "max": None,
+            "min": None,
+            "average": None
+        }
+
+    rates = [
+        item["rate"]
+        for item in daily_rates
+    ]
+
+    average_rate = (
+        sum(rates, Decimal("0")) / len(rates)
+    ).quantize(
+        RATE_PRECISION,
+        rounding=ROUND_HALF_UP
+    )
+
+    return {
+        "max": max(rates),
+        "min": min(rates),
+        "average": average_rate
+    }
+
+
+# 기간별 조회 통합 함수 구현
+def get_exchange_history(
+    period=DEFAULT_CHART_PERIOD,
+    end_date=None
+):
+
+    start_date, end_date = get_chart_period(
+        period,
+        end_date
+    )
+
+    daily_rates = get_daily_rate_history(
+        start_date,
+        end_date
+    )
+
+    summary = get_history_summary(
+        daily_rates
+    )
+
+    return {
+        "period": period,
+        "source": FRANKFURTER_SOURCE,
+        "start_date": start_date,
+        "end_date": end_date,
+        "count": len(daily_rates),
+        "summary": summary,
+        "data": daily_rates
+    }
+
+
+# 직전 일별 환율 조회 함수 구현
+def get_previous_daily_rate(reference_date):
+
+    if type(reference_date) is not date:
+
+        raise ExchangeDataError(
+            "비교 기준 날짜는 date 객체여야 합니다."
+        )
+
+    return (
+        DailyExchangeRate.objects
+        .filter(
+            date__lt=reference_date,
+            source=FRANKFURTER_SOURCE
+        )
+        .order_by("-date")
+        .first()
+    )
+
+
+def calculate_rate_change(current_rate, previous_rate):
+
+    for rate in (current_rate, previous_rate):
+
+        if (
+            not isinstance(rate, Decimal)
+            or not rate.is_finite()
+            or rate <= 0
+        ):
+
+            raise ExchangeDataError(
+                "비교할 환율은 유효한 양수 Decimal이어야 합니다."
+            )
+
+    change_amount = (
+        current_rate - previous_rate
+    ).quantize(
+        RATE_PRECISION,
+        rounding=ROUND_HALF_UP
+    )
+
+    change_percent = (
+        (current_rate - previous_rate)
+        / previous_rate
+        * Decimal("100")
+    ).quantize(
+        RATE_CHANGE_PERCENT_PRECISION,
+        rounding=ROUND_HALF_UP
+    )
+
+    if current_rate > previous_rate:
+
+        direction = RATE_DIRECTION_UP
+
+    elif current_rate < previous_rate:
+
+        direction = RATE_DIRECTION_DOWN
+
+    else:
+
+        direction = RATE_DIRECTION_FLAT
+
+    return {
+        "change_amount": change_amount,
+        "change_percent": change_percent,
+        "direction": direction
+    }
+
+
+def get_latest_exchange_summary():
+
+    market_status = get_market_rate_status()
+
+    market_rate = market_status["exchange_rate"]
+
+    result = {
+        "rate": None,
+        "source": TWELVE_DATA_SOURCE,
+        "observed_at": None,
+        "status": market_status["status"],
+        "age_seconds": market_status["age_seconds"],
+        "is_stale": market_status["is_stale"],
+        "previous_rate": None,
+        "previous_date": None,
+        "change_amount": None,
+        "change_percent": None,
+        "direction": None,
+        "unit": "KRW_PER_100_JPY"
+    }
+
+    if market_rate is None:
+
+        return result
+
+    observed_at = timezone.localtime(
+        market_rate.observed_at
+    )
+
+    result.update({
+        "rate": market_rate.rate,
+        "source": market_rate.source,
+        "observed_at": observed_at
+    })
+
+    previous_rate = get_previous_daily_rate(
+        observed_at.date()
+    )
+
+    if previous_rate is None:
+
+        return result
+
+    result.update({
+        "previous_rate": previous_rate.rate,
+        "previous_date": previous_rate.date
+    })
+
+    rate_change = calculate_rate_change(
+        market_rate.rate,
+        previous_rate.rate
+    )
+
+    result.update(rate_change)
+
+    return result

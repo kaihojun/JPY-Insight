@@ -40,3 +40,26 @@ RATE_STATUS_FRESH = "FRESH"
 RATE_STATUS_STALE = "STALE"
 
 RATE_STATUS_UNAVAILABLE = "UNAVAILABLE"
+
+# 기간별 환율 조회 설정
+
+DEFAULT_CHART_PERIOD = "1m"
+
+CHART_PERIODS = {
+    "1m": 1,
+    "3m": 3,
+    "6m": 6,
+    "1y": 12,
+    "5y": 60
+}
+
+# 환율 변동률 정밀도
+RATE_CHANGE_PERCENT_PRECISION = Decimal("0.01")
+
+
+# 환율 등락 방향
+RATE_DIRECTION_UP = "UP"
+
+RATE_DIRECTION_DOWN = "DOWN"
+
+RATE_DIRECTION_FLAT = "FLAT"
