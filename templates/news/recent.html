@@ -1,0 +1,157 @@
+<section class="dashboard-card mb-4">
+
+    <div class="d-flex flex-wrap
+                justify-content-between
+                align-items-center gap-2 mb-3">
+
+        <h5 class="fw-bold mb-0">
+            최근 경제 뉴스
+        </h5>
+
+        <a href="{% url 'news:index' %}"
+           class="btn btn-sm btn-outline-primary">
+
+            전체 뉴스 보기
+
+        </a>
+
+    </div>
+
+
+    {% if news_load_error %}
+
+        <div class="alert alert-warning small mb-0">
+
+            경제 뉴스를 조회하지 못했습니다.
+
+        </div>
+
+    {% else %}
+
+        {% for item in recent_news %}
+
+            <div class="py-3
+                        {% if not forloop.last %}border-bottom{% endif %}">
+
+                <div class="d-flex flex-wrap
+                            justify-content-between
+                            align-items-center gap-2 mb-2">
+
+                    <span class="text-muted small">
+                        {{ item.source }}
+                    </span>
+
+                    {% if item.analysis_status == "COMPLETED" %}
+
+                        {% if item.impact == "STRONG" %}
+
+                            <span class="badge bg-danger">
+                                강세 요인
+                            </span>
+
+                        {% elif item.impact == "WEAK" %}
+
+                            <span class="badge bg-primary">
+                                약세 요인
+                            </span>
+
+                        {% elif item.impact == "NEUTRAL" %}
+
+                            <span class="badge bg-secondary">
+                                중립
+                            </span>
+
+                        {% else %}
+
+                            <span class="badge bg-secondary">
+                                영향 불확실
+                            </span>
+
+                        {% endif %}
+
+                    {% else %}
+
+                        <span class="text-muted small">
+
+                            {{ item.get_analysis_status_display }}
+
+                        </span>
+
+                    {% endif %}
+
+                </div>
+
+
+                <h6 class="fw-semibold mb-2">
+
+                    {% if item.analysis_status == "COMPLETED" and item.title_ko %}
+
+                        {{ item.title_ko }}
+
+                    {% else %}
+
+                        {{ item.title }}
+
+                    {% endif %}
+
+                </h6>
+
+
+                {% if item.analysis_status == "COMPLETED" and item.summary %}
+
+                    <p class="small mb-2">
+
+                        {{ item.summary|truncatechars:120 }}
+
+                    </p>
+
+                {% endif %}
+
+
+                <div class="d-flex flex-wrap
+                            justify-content-between
+                            align-items-center gap-2">
+
+                    <small class="text-muted">
+
+                        {% if item.published_at %}
+
+                            {{ item.published_at|date:"Y.m.d H:i" }} KST
+
+                        {% else %}
+
+                            발행일 미확인
+
+                        {% endif %}
+
+                    </small>
+
+
+                    {% if item.source_url|slice:":8" == "https://" or item.source_url|slice:":7" == "http://" %}
+
+                        <a href="{{ item.source_url }}"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           class="small text-decoration-none">
+
+                            원문 보기 ↗
+
+                        </a>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        {% empty %}
+
+            <p class="text-muted small mb-0">
+                아직 수집된 경제 뉴스가 없습니다.
+            </p>
+
+        {% endfor %}
+
+    {% endif %}
+
+</section>

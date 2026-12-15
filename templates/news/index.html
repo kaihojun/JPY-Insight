@@ -1,0 +1,520 @@
+{% extends "base.html" %}
+
+{% block title %}AI 경제 뉴스 | JPY Insight{% endblock %}
+
+{% block content %}
+
+<!-- 페이지 제목 -->
+<div class="mb-4">
+    <h2 class="fw-bold mb-2">엔화 경제 뉴스</h2>
+
+    <p class="text-muted mb-0">
+        엔화 환율과 관련된 주요 경제기관 발표 및
+        AI 분석 정보를 확인하세요.
+    </p>
+</div>
+
+
+<!-- AI 경제 브리핑 영역 -->
+<section class="dashboard-card mb-4">
+
+    <h5 class="fw-bold mb-3">
+        오늘의 엔화 경제 브리핑
+    </h5>
+
+    <div class="bg-light rounded p-4">
+
+        <h6 class="fw-semibold">
+            AI 종합 경제 동향
+        </h6>
+
+        <p class="text-muted mb-2">
+            아직 생성된 AI 경제 브리핑이 없습니다.
+        </p>
+
+        <small class="text-muted">
+            수집된 경제 뉴스를 기반으로
+            일별 AI 브리핑을 제공할 예정입니다.
+        </small>
+
+    </div>
+
+</section>
+
+
+<!-- 전체 뉴스 통계 -->
+<div class="row g-3 mb-4">
+
+    <div class="col-12 col-sm-4">
+        <div class="dashboard-card h-100">
+
+            <p class="text-muted mb-2">
+                전체 뉴스
+            </p>
+
+            <h3 class="fw-bold mb-0">
+                {{ statistics.total_count }}건
+            </h3>
+
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-4">
+        <div class="dashboard-card h-100">
+
+            <p class="text-muted mb-2">
+                AI 분석 완료
+            </p>
+
+            <h3 class="fw-bold text-success mb-0">
+                {{ statistics.completed_count }}건
+            </h3>
+
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-4">
+        <div class="dashboard-card h-100">
+
+            <p class="text-muted mb-2">
+                AI 분석 제외
+            </p>
+
+            <h3 class="fw-bold text-secondary mb-0">
+                {{ statistics.skipped_count }}건
+            </h3>
+
+        </div>
+    </div>
+
+</div>
+
+
+<!-- 뉴스 필터링 -->
+<section class="dashboard-card mb-4">
+
+    <div class="d-flex flex-wrap
+                justify-content-between
+                align-items-center mb-3">
+
+        <h5 class="fw-bold mb-0">
+            주요 경제 뉴스
+        </h5>
+
+        <span class="text-muted small">
+            조회 결과 {{ total_count }}건
+        </span>
+
+    </div>
+
+    <form method="get"
+          action="{% url 'news:index' %}"
+          class="row g-2 align-items-end">
+
+        <!-- 출처 필터 -->
+        <div class="col-12 col-md-4">
+
+            <label for="source"
+                   class="form-label small">
+                뉴스 출처
+            </label>
+
+            <select name="source"
+                    id="source"
+                    class="form-select">
+
+                <option value="">
+                    전체 출처
+                </option>
+
+                {% for source_name in source_options %}
+
+                    <option value="{{ source_name }}"
+                        {% if selected_source == source_name %}
+                            selected
+                        {% endif %}>
+
+                        {% if source_name == "Bank of Japan" %}
+                            일본은행 (BOJ)
+
+                        {% elif source_name == "Federal Reserve" %}
+                            미국 연준 (Fed)
+
+                        {% elif source_name == "Bank of Korea" %}
+                            한국은행 (BOK)
+
+                        {% elif source_name == "Bureau of Labor Statistics" %}
+                            미국 노동통계국 (BLS)
+
+                        {% else %}
+                            {{ source_name }}
+
+                        {% endif %}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+
+        <!-- 분석 상태 필터 -->
+        <div class="col-12 col-md-4">
+
+            <label for="status"
+                   class="form-label small">
+                AI 분석 상태
+            </label>
+
+            <select name="status"
+                    id="status"
+                    class="form-select">
+
+                <option value="">
+                    전체 상태
+                </option>
+
+                {% for value, label in status_options %}
+
+                    <option value="{{ value }}"
+                        {% if selected_status == value %}
+                            selected
+                        {% endif %}>
+
+                        {{ label }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+
+        <!-- 조회 및 초기화 버튼 -->
+        <div class="col-12 col-md-4">
+
+            <div class="d-flex gap-2">
+
+                <button type="submit"
+                        class="btn btn-primary flex-fill">
+                    조회
+                </button>
+
+                <a href="{% url 'news:index' %}"
+                   class="btn btn-outline-secondary">
+                    초기화
+                </a>
+
+            </div>
+
+        </div>
+
+    </form>
+
+</section>
+
+
+<!-- 뉴스 목록 -->
+{% for item in page_obj %}
+
+    <article class="dashboard-card mb-3">
+
+        <!-- 뉴스 출처 및 분석 상태 -->
+        <div class="d-flex flex-wrap
+                    justify-content-between
+                    align-items-center gap-2 mb-3">
+
+            <div class="text-muted small">
+
+                {{ item.source }}
+
+                {% if item.analysis_status == "COMPLETED" %}
+                    {% if item.category %}
+                        · {{ item.category }}
+                    {% endif %}
+                {% endif %}
+
+            </div>
+
+            {% if item.analysis_status == "COMPLETED" %}
+
+                <span class="badge bg-success">
+                    분석 완료
+                </span>
+
+            {% elif item.analysis_status == "PENDING" %}
+
+                <span class="badge bg-warning text-dark">
+                    분석 대기
+                </span>
+
+            {% elif item.analysis_status == "FAILED" %}
+
+                <span class="badge bg-danger">
+                    분석 실패
+                </span>
+
+            {% else %}
+
+                <span class="badge bg-secondary">
+                    분석 제외
+                </span>
+
+            {% endif %}
+
+        </div>
+
+
+        <!-- 뉴스 제목 -->
+        <h5 class="fw-bold mb-2">
+
+            {% if item.analysis_status == "COMPLETED" and item.title_ko %}
+
+                {{ item.title_ko }}
+
+            {% else %}
+
+                {{ item.title }}
+
+            {% endif %}
+
+        </h5>
+
+
+        <!-- 뉴스 발행 날짜 -->
+        <p class="text-muted small mb-3">
+
+            {% if item.published_at %}
+
+                {{ item.published_at|date:"Y.m.d H:i" }} KST
+
+            {% else %}
+
+                발행일 미확인
+
+            {% endif %}
+
+        </p>
+
+
+        <!-- AI 분석이 완료된 뉴스 -->
+        {% if item.analysis_status == "COMPLETED" %}
+
+            <div class="mb-3">
+
+                <h6 class="fw-semibold">
+                    AI 뉴스 요약
+                </h6>
+
+                <p class="mb-0">
+                    {{ item.summary|default:"요약 정보 없음" }}
+                </p>
+
+            </div>
+
+            <div class="bg-light rounded p-3 mb-3">
+
+                <div class="d-flex flex-wrap
+                            align-items-center
+                            gap-2 mb-2">
+
+                    <h6 class="fw-semibold mb-0">
+                        엔화 영향 분석
+                    </h6>
+
+                    {% if item.impact == "STRONG" %}
+
+                        <span class="badge bg-danger">
+                            강세 요인
+                        </span>
+
+                    {% elif item.impact == "WEAK" %}
+
+                        <span class="badge bg-primary">
+                            약세 요인
+                        </span>
+
+                    {% elif item.impact == "NEUTRAL" %}
+
+                        <span class="badge bg-secondary">
+                            중립적 요인
+                        </span>
+
+                    {% else %}
+
+                        <span class="badge bg-secondary">
+                            영향 불확실
+                        </span>
+
+                    {% endif %}
+
+                </div>
+
+                <p class="mb-0">
+                    {{ item.analysis|default:"분석 정보 없음" }}
+                </p>
+
+            </div>
+
+
+            <!-- 주요 경제 키워드 -->
+            {% if item.keywords %}
+
+                <div class="d-flex flex-wrap gap-2 mb-3">
+
+                    {% for keyword in item.keywords %}
+
+                        <span class="badge bg-light
+                                     text-dark border">
+                            {{ keyword }}
+                        </span>
+
+                    {% endfor %}
+
+                </div>
+
+            {% endif %}
+
+
+        <!-- 아직 AI 분석이 완료되지 않은 뉴스 -->
+        {% else %}
+
+            <div class="bg-light rounded p-3 mb-3">
+
+                {% if item.analysis_status == "PENDING" %}
+
+                    <p class="text-muted small mb-0">
+                        AI 분석을 기다리고 있습니다.
+                    </p>
+
+                {% elif item.analysis_status == "FAILED" %}
+
+                    <p class="text-muted small mb-0">
+                        AI 분석을 완료하지 못했습니다.
+                    </p>
+
+                {% else %}
+
+                    <p class="text-muted small mb-0">
+
+                        {{ item.analysis_note|default:"AI 분석 대상에서 제외된 뉴스입니다." }}
+
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+        {% endif %}
+
+
+        <!-- 원문 링크 -->
+        {% if item.source_url|slice:":8" == "https://" or item.source_url|slice:":7" == "http://" %}
+
+            <a href="{{ item.source_url }}"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="text-decoration-none fw-semibold small">
+
+                뉴스 원문 보기 ↗
+
+            </a>
+
+        {% endif %}
+
+    </article>
+
+
+{% empty %}
+
+    <div class="dashboard-card text-center py-5">
+
+        <h6 class="fw-semibold">
+            조회된 경제 뉴스가 없습니다.
+        </h6>
+
+        <p class="text-muted small mb-0">
+            검색 조건을 변경하거나
+            새로운 뉴스가 수집되면 확인해 주세요.
+        </p>
+
+    </div>
+
+{% endfor %}
+
+
+<!-- 페이지네이션 -->
+{% if page_obj.paginator.num_pages > 1 %}
+
+    <nav class="mt-4"
+         aria-label="뉴스 페이지 이동">
+
+        <ul class="pagination justify-content-center">
+
+            {% if page_obj.has_previous %}
+
+                <li class="page-item">
+
+                    <a class="page-link"
+                       href="?source={{ selected_source|urlencode }}&amp;status={{ selected_status|urlencode }}&amp;page={{ page_obj.previous_page_number }}">
+
+                        이전
+
+                    </a>
+
+                </li>
+
+            {% endif %}
+
+
+            <li class="page-item active"
+                aria-current="page">
+
+                <span class="page-link">
+                    {{ page_obj.number }}
+                    /
+                    {{ page_obj.paginator.num_pages }}
+                </span>
+
+            </li>
+
+
+            {% if page_obj.has_next %}
+
+                <li class="page-item">
+
+                    <a class="page-link"
+                       href="?source={{ selected_source|urlencode }}&amp;status={{ selected_status|urlencode }}&amp;page={{ page_obj.next_page_number }}">
+
+                        다음
+
+                    </a>
+
+                </li>
+
+            {% endif %}
+
+        </ul>
+
+    </nav>
+
+{% endif %}
+
+
+<!-- 데이터 안내 -->
+<p class="text-muted small mt-4">
+
+    경제 뉴스는 등록된 공식 경제기관의
+    발표 정보를 기반으로 제공됩니다.
+
+    AI 영향 분석은 참고용 정보이며,
+    실제 환율 변동의 원인이나 방향을
+    확정하는 정보가 아닙니다.
+
+</p>
+
+{% endblock %}

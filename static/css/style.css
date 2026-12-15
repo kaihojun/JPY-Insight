@@ -147,8 +147,11 @@ a.menu-link:hover {
     border: 1px solid #e2e8f0;
     border-radius: 12px;
     padding: 22px;
-    height: 100%;
+    height: auto;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+}
+.row > [class*="col-"] > .dashboard-card {
+    height: 100%;
 }
 
 .card-label {

@@ -50,7 +50,7 @@ INSTALLED_APPS = [
     'portfolio.apps.PortfolioConfig',
     'news.apps.NewsConfig',
     'analytics.apps.AnalyticsConfig',
-    'alerts.apps.AlertsConfig',    
+    'alerts.apps.AlertsConfig',
 ]
 
 MIDDLEWARE = [
@@ -177,10 +177,15 @@ LOGGING = {
     },
 
     "loggers": {
+        "news": {
+            "handlers": ["exchange_console"],
+            "level": "INFO",
+            "propagate": False,
+        },
         "exchange": {
             "handlers": ["exchange_console"],
             "level": "INFO",
-            "propagate": False
-        }
+            "propagate": False,
+        },
     }
 }

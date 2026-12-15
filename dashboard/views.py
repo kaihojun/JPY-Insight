@@ -19,6 +19,8 @@ from portfolio.presentation import (
     get_portfolio_notice
 )
 
+from news.services import get_recent_news
+
 
 logger = logging.getLogger("exchange.dashboard")
 
@@ -69,6 +71,25 @@ def index(request):
         portfolio_summary
     )
 
+    # 최근 경제 뉴스 조회 (STEP 11 추가)
+    recent_news = []
+    news_load_error = False
+
+    try:
+
+        recent_news = get_recent_news(
+            limit=5
+        )
+
+    except DatabaseError:
+
+        news_load_error = True
+
+        logger.exception(
+            "대시보드 경제 뉴스 조회 실패"
+        )
+
+    # Template 전달 데이터
     context = {
 
         "holding_amount": (
@@ -85,7 +106,12 @@ def index(request):
 
         "portfolio_cards": portfolio_cards,
 
-        "portfolio_notice": portfolio_notice
+        "portfolio_notice": portfolio_notice,
+
+        # STEP 11 추가
+        "recent_news": recent_news,
+
+        "news_load_error": news_load_error,
     }
 
     return render(

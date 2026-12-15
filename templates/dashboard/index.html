@@ -267,7 +267,7 @@
                     서로 다른 출처의 환율을 비교한 값이며,
                     공식 전일 종가 대비 등락률은 아닙니다.
                 </div>
-                
+
                 <div id="comparisonNotice">
 
                     {% if exchange_summary.status == "STALE" %}
@@ -586,18 +586,8 @@
 </div>
 
 
-<!-- AI 경제 뉴스 -->
-<div class="dashboard-card mb-4">
-
-    <h5 class="fw-bold mb-3">
-        AI 경제 뉴스 분석
-    </h5>
-
-    <p class="text-muted mb-0">
-        AI 기반 경제 뉴스 분석 기능은 추후 제공될 예정입니다.
-    </p>
-
-</div>
+<!-- 최근 경제 뉴스 -->
+{% include "news/recent.html" %}
 
 {% endblock %}
 
