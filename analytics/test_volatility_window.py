@@ -26,7 +26,7 @@ class VolatilityWindowTests(TestCase):
 
     def test_first_rolling60_uses_warmup(self):
         df, quality, summary = load_volatility_data("1m")
-        expected = np.std(np.diff(np.log(np.arange(940, 1001)))*100, ddof=1)*np.sqrt(252)
+        expected = np.std(np.diff(np.log(np.arange(940, 1001)))*100, ddof=1)*np.sqrt(365)
         self.assertEqual(quality["warmup_valid_count"], 60)
         self.assertAlmostEqual(df.volatility60_pct.iloc[0], expected)
         self.assertAlmostEqual(df.simple_return_pct.iloc[0], (1000/999-1)*100)
@@ -41,7 +41,7 @@ class VolatilityWindowTests(TestCase):
         df, quality, summary = load_volatility_data("1m")
         self.assertEqual(summary["return_count"], 2)
         self.assertEqual(summary["observation_count"], 3)
-        expected = np.std(np.diff(np.log([1000, 1001, 1002]))*100, ddof=1)*np.sqrt(252)
+        expected = np.std(np.diff(np.log([1000, 1001, 1002]))*100, ddof=1)*np.sqrt(365)
         self.assertAlmostEqual(summary["annualized_volatility_pct"], expected)
 
     def test_insufficient_warmup(self):

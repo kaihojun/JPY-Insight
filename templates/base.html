@@ -58,8 +58,8 @@
                 </span>
 
                 <form method="POST"
-                    action="{% url 'accounts:logout' %}"
-                    class="d-inline">
+                      action="{% url 'accounts:logout' %}"
+                      class="d-inline">
 
                     {% csrf_token %}
 
@@ -75,14 +75,14 @@
             {% else %}
 
                 <a href="{% url 'accounts:login' %}"
-                class="btn btn-primary btn-sm me-2">
+                   class="btn btn-primary btn-sm me-2">
 
                     로그인
 
                 </a>
 
                 <a href="{% url 'accounts:signup' %}"
-                class="btn btn-outline-light btn-sm">
+                   class="btn btn-outline-light btn-sm">
 
                     회원가입
 
@@ -112,25 +112,24 @@
                 </span>
 
                 <a href="{% url 'portfolio:index' %}"
-                class="menu-link {% if request.resolver_match.namespace == 'portfolio' %}active{% endif %}">
+                   class="menu-link {% if request.resolver_match.namespace == 'portfolio' %}active{% endif %}">
                     투자 관리
                 </a>
 
                 <a href="{% url 'news:index' %}"
-                class="menu-link {% if request.resolver_match.namespace == 'news' %}active{% endif %}">
-
+                   class="menu-link {% if request.resolver_match.namespace == 'news' %}active{% endif %}">
                     AI 경제 뉴스
-
                 </a>
 
                 <a href="{% url 'analytics:index' %}"
-                class="menu-link {% if request.resolver_match.namespace == 'analytics' %}active{% endif %}">
+                   class="menu-link {% if request.resolver_match.namespace == 'analytics' %}active{% endif %}">
                     통계 분석
                 </a>
 
-                <span class="menu-link pending">
+                <a href="{% url 'forecast_page:index' %}"
+                   class="menu-link {% if request.resolver_match.namespace == 'forecast_page' %}active{% endif %}">
                     환율 예측
-                </span>
+                </a>
 
                 <span class="menu-link pending">
                     목표 환율 알림
@@ -142,6 +141,7 @@
 
         <!-- 페이지별 콘텐츠 -->
         <main class="main-content">
+
             {% if user.is_authenticated and user.is_demo %}
 
                 <div class="alert alert-warning small">

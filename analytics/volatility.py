@@ -6,7 +6,7 @@ import numpy as np
 from .returns import get_cumulative_returns, get_returns
 
 
-ANNUALIZATION_OBSERVATIONS = 252
+ANNUALIZATION_OBSERVATIONS = 365
 VOLATILITY_WINDOWS = (20, 60)
 ANNUALIZATION_FACTOR = math.sqrt(ANNUALIZATION_OBSERVATIONS)
 
@@ -14,8 +14,10 @@ ANNUALIZATION_FACTOR = math.sqrt(ANNUALIZATION_OBSERVATIONS)
 def get_rolling_volatility(df):
     """수익률과 20/60관측 구간 연율화 변동성(%)을 추가한다."""
     result = get_returns(df)
+    # A return spanning a missing date is not a one-calendar-day return.
+    daily_logs = result["log_return_pct"].where(result["date"].diff().dt.days.eq(1))
     for window in VOLATILITY_WINDOWS:
-        rolling_std = result["log_return_pct"].rolling(
+        rolling_std = daily_logs.rolling(
             window=window, min_periods=window,
         ).std(ddof=1)
         result[f"volatility{window}_pct"] = rolling_std * ANNUALIZATION_FACTOR
@@ -45,8 +47,10 @@ def get_volatility_statistics(df):
     if len(logs) >= 2:
         std = float(logs.std(ddof=1))
         summary["return_std_pct"] = std if np.isfinite(std) else None
-        annualized = std * ANNUALIZATION_FACTOR
-        summary["annualized_volatility_pct"] = annualized if np.isfinite(annualized) else None
+        # Retain observed-interval statistics but do not annualize irregular intervals.
+        if result["date"].diff().iloc[1:].dt.days.eq(1).all():
+            annualized = std * ANNUALIZATION_FACTOR
+            summary["annualized_volatility_pct"] = annualized if np.isfinite(annualized) else None
     return summary
 
 

@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}환율 예측 | JPY Insight{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/forecast.css' %}">
+<section id="forecast-app" data-api="{% url 'forecast_api:prediction' %}" class="forecast-app py-4">
+  <header class="mb-4"><h1 class="h3">엔화 환율 예측</h1><p class="text-muted">ARIMA 기반 시계열 분석 · 원 / 100엔 · 달력일 기준</p></header>
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-3" role="group" aria-label="예측 기간">
+    <button type="button" class="btn btn-outline-primary" data-horizon="7" aria-pressed="false">7일</button>
+    <button type="button" class="btn btn-outline-primary" data-horizon="14" aria-pressed="false">14일</button>
+    <button type="button" class="btn btn-primary" data-horizon="30" aria-pressed="true">30일</button>
+  </div>
+  <div id="fc-status" role="status" aria-live="polite" class="alert alert-info">예측 결과를 불러오는 중입니다.</div>
+  <button id="fc-retry" type="button" class="btn btn-outline-primary mb-3" hidden>다시 조회</button>
+  <div id="fc-results" hidden>
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-lg-3"><div class="fc-card"><small>최종 관측 환율</small><strong id="fc-last"></strong><small id="fc-last-date"></small></div></div>
+      <div class="col-6 col-lg-3"><div class="fc-card"><small id="fc-period"></small><strong id="fc-value"></strong><small id="fc-date"></small></div></div>
+      <div class="col-6 col-lg-3"><div class="fc-card"><small>예상 변동률</small><strong id="fc-change"></strong><small id="fc-delta"></small></div></div>
+      <div class="col-6 col-lg-3"><div class="fc-card"><small>선정 모형</small><strong id="fc-order"></strong><small>AIC 최소 기준</small></div></div>
+    </div>
+    <section class="fc-card mb-4"><h2 class="h5">환율 예측 및 95% 예측구간</h2><div class="fc-chart"><canvas id="fc-main" role="img" aria-label="실제 환율과 미래 환율 예측 그래프"></canvas></div><p class="mt-3 mb-0" id="fc-interval"></p><small>예측구간은 실제 환율이 포함될 것을 보장하지 않습니다. 마지막 일별 관측일부터 예측합니다.</small></section>
+    <section class="fc-card mb-4"><h2 class="h5">모형 및 데이터 정보</h2><p id="fc-info"></p><p id="fc-refit" class="mb-0"></p><small id="fc-cache"></small></section>
+    <section class="fc-card mb-4"><h2 class="h5">ADF 정상성 검정</h2><p id="fc-adf-note"></p><div class="table-responsive"><table class="table table-sm"><thead><tr><th>차분</th><th>검정통계량</th><th>p-value</th><th>판정 (5%)</th><th>사용 시차</th></tr></thead><tbody id="fc-adf"></tbody></table></div><small>귀무가설: 단위근이 존재한다. 기각 실패는 단위근 존재의 확증이 아닙니다.</small></section>
+    <div class="row g-3 mb-4"><section class="col-lg-6"><div class="fc-card"><h2 class="h5">ACF 자기상관함수</h2><div class="fc-small-chart"><canvas id="fc-acf" role="img" aria-label="ACF 그래프"></canvas></div></div></section><section class="col-lg-6"><div class="fc-card"><h2 class="h5">PACF 편자기상관함수</h2><div class="fc-small-chart"><canvas id="fc-pacf" role="img" aria-label="PACF 그래프"></canvas></div></div></section></div>
+    <section class="fc-card mb-4"><h2 class="h5">후보 모형 비교 (학습 데이터)</h2><div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>모형</th><th>AIC</th><th>BIC</th><th>수렴</th><th>상태</th></tr></thead><tbody id="fc-candidates"></tbody></table></div></section>
+    <section class="fc-card mb-4"><h2 class="h5">날짜별 예측 상세</h2><div class="table-responsive"><table class="table table-sm"><thead><tr><th>날짜</th><th>예측 환율</th><th>95% 하한</th><th>95% 상한</th><th>변동률</th></tr></thead><tbody id="fc-points"></tbody></table></div></section>
+    <p class="text-muted small">과거 환율에 기반한 통계적 예측이며 투자 판단의 참고 자료입니다. 실제 예측 정확도는 별도 평가가 필요합니다.</p>
+  </div>
+</section>
+{% endblock %}
+{% block extra_js %}
+{{ block.super }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+<script src="{% static 'js/forecast.js' %}" defer></script>
+{% endblock %}

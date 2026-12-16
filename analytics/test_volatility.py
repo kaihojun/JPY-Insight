@@ -10,20 +10,20 @@ from .volatility import get_rolling_volatility, get_volatility_statistics
 
 class VolatilityTests(TestCase):
     def frame(self, values):
-        return pd.DataFrame({"date": pd.bdate_range("2026-01-01", periods=len(values)),
+        return pd.DataFrame({"date": pd.date_range("2026-01-01", periods=len(values)),
                              "rate": np.asarray(values, dtype=np.float64)})
 
     def test_rolling20(self):
         values = 900 + np.arange(65, dtype=float)**1.2
         result = get_rolling_volatility(self.frame(values))
-        expected = np.std(np.diff(np.log(values[:21]))*100, ddof=1)*math.sqrt(252)
+        expected = np.std(np.diff(np.log(values[:21]))*100, ddof=1)*math.sqrt(365)
         self.assertTrue(result.volatility20_pct.iloc[:20].isna().all())
         self.assertAlmostEqual(result.volatility20_pct.iloc[20], expected)
 
     def test_rolling60(self):
         values = 900 + np.arange(65, dtype=float)**1.2
         result = get_rolling_volatility(self.frame(values))
-        expected = np.std(np.diff(np.log(values[:61]))*100, ddof=1)*math.sqrt(252)
+        expected = np.std(np.diff(np.log(values[:61]))*100, ddof=1)*math.sqrt(365)
         self.assertTrue(result.volatility60_pct.iloc[:60].isna().all())
         self.assertAlmostEqual(result.volatility60_pct.iloc[60], expected)
 
@@ -33,7 +33,7 @@ class VolatilityTests(TestCase):
         expected = np.std(np.diff(np.log(values))*100, ddof=1)
         self.assertEqual(result["return_count"], 2)
         self.assertAlmostEqual(result["return_std_pct"], expected)
-        self.assertAlmostEqual(result["annualized_volatility_pct"], expected*math.sqrt(252))
+        self.assertAlmostEqual(result["annualized_volatility_pct"], expected*math.sqrt(365))
         self.assertEqual(result["period_return_pct"], 0)
 
     def test_constant_values(self):
@@ -58,3 +58,20 @@ class VolatilityTests(TestCase):
         frame = self.frame([900, 910, 920])
         frame["log_return_pct"] = 1000.0
         self.assertAlmostEqual(get_volatility_statistics(frame)["mean_log_return_pct"], np.log(920/900)*50)
+
+    def test_annualization_policy(self):
+        self.assertEqual(get_volatility_statistics(self.frame([900, 910, 900]))["annualization_observations"], 365)
+
+    def test_gap_prevents_summary_annualization(self):
+        frame = self.frame([900, 910, 900, 920]).drop(index=1)
+        summary = get_volatility_statistics(frame)
+        self.assertEqual(summary["return_count"], 2)
+        self.assertIsNotNone(summary["return_std_pct"])
+        self.assertIsNone(summary["annualized_volatility_pct"])
+
+    def test_gap_invalidates_rolling_window_until_recovered(self):
+        frame = self.frame(900 + np.arange(90, dtype=float)).drop(index=30)
+        result = get_rolling_volatility(frame)
+        self.assertTrue(np.isfinite(result.loc[29, "volatility20_pct"]))
+        self.assertTrue(result.loc[31:50, "volatility20_pct"].isna().all())
+        self.assertTrue(np.isfinite(result.loc[51, "volatility20_pct"]))

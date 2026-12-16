@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     'portfolio.apps.PortfolioConfig',
     'news.apps.NewsConfig',
     'analytics.apps.AnalyticsConfig',
+    'forecast.apps.ForecastConfig',
     'alerts.apps.AlertsConfig',
 ]
 

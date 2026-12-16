@@ -11,4 +11,6 @@ urlpatterns = [
     path('analytics/', include('analytics.urls')),
     path('alerts/', include('alerts.urls')),
     path('', include('dashboard.urls')),
+    path("forecast/api/", include("forecast.api_urls")),
+    path("forecast/", include("forecast.page_urls")),
 ]

@@ -1,0 +1,11 @@
+.forecast-app [hidden] { display: none !important; }
+.forecast-app .fc-card { border: 1px solid var(--bs-border-color, #dee2e6); border-radius: .85rem; padding: 1.15rem; background: var(--bs-body-bg, #fff); height: 100%; min-width: 0; }
+.forecast-app .fc-card strong { display: block; font-size: clamp(1rem, 2vw, 1.55rem); margin: .4rem 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.forecast-app .fc-card small { color: var(--bs-secondary-color, #667085); }
+.forecast-app .fc-chart { height: 380px; position: relative; }
+.forecast-app .fc-small-chart { height: 260px; position: relative; }
+.forecast-app table { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.forecast-app .fc-selected > * { background: #e9f2ff !important; color: #153b73 !important; font-weight: 600; }
+.forecast-app .fc-positive { color: #b42318; }
+.forecast-app .fc-negative { color: #175cd3; }
+@media (max-width: 576px) { .forecast-app .fc-chart { height: 280px; } .forecast-app .fc-card { padding: .8rem; } }
