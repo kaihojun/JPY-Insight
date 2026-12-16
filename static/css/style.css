@@ -508,3 +508,33 @@ a.menu-link:hover {
     }
 }
 
+/* DAY 08: analytics page only. Append once to static/css/style.css. */
+.an-page { min-width: 0; }
+.an-page [hidden] { display: none !important; }
+.an-page .an-toolbar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
+.an-page .an-periods { display:flex; flex-wrap:wrap; gap:6px; }
+.an-page .an-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+.an-page .an-kpis .dashboard-card { min-width:0; height:100%; }
+.an-page .an-kpi { font-weight:700; font-size:clamp(1.2rem,2vw,1.65rem); overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.an-page .an-note { font-size:.875rem; color:#64748b; line-height:1.55; }
+.an-page .an-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:0; }
+.an-page .an-metrics > div { background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px; min-width:0; }
+.an-page .an-metrics dt { font-size:.83rem; font-weight:500; color:#64748b; margin-bottom:5px; }
+.an-page .an-metrics dd { font-weight:650; margin:0; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.an-page .an-chart { position:relative; height:300px; min-width:0; }
+.an-page #anTrend { max-width:100%; }
+.an-page .an-boxplot { width:100%; min-width:0; }
+.an-page .an-boxplot svg { display:block; width:100%; height:auto; max-height:220px; }
+.an-page .an-event-detail { border:1px solid #e2e8f0; border-radius:10px; padding:16px; overflow-wrap:anywhere; }
+.an-page .an-event-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:12px 0; }
+.an-page .an-event-grid > div { border-radius:8px; background:#f1f5f9; padding:10px; }
+.an-page .an-table-scroll { max-height:260px; overflow:auto; }
+.an-page .an-wrap { overflow-wrap:anywhere; }
+.an-page details { margin-top:12px; }
+.an-page summary { cursor:pointer; color:#2563eb; font-weight:600; }
+.an-page .an-up { color:#dc2626; }
+.an-page .an-down { color:#2563eb; }
+@media (max-width: 1100px) { .an-page .an-kpis,.an-page .an-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width: 576px) { .an-page .an-chart { height:250px; } .an-page .an-kpis,.an-page .an-metrics { gap:8px; } .an-page .an-event-grid { grid-template-columns:1fr; } .an-page .an-kpis .dashboard-card { padding:14px; } }
+@media (max-width: 360px) { .an-page .an-kpis,.an-page .an-metrics { grid-template-columns:1fr; } }
+@media (max-width: 576px) { .an-page .an-boxplot { overflow-x:auto; } .an-page .an-boxplot svg { min-width:550px; } }

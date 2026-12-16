@@ -123,9 +123,10 @@
 
                 </a>
 
-                <span class="menu-link pending">
+                <a href="{% url 'analytics:index' %}"
+                class="menu-link {% if request.resolver_match.namespace == 'analytics' %}active{% endif %}">
                     통계 분석
-                </span>
+                </a>
 
                 <span class="menu-link pending">
                     환율 예측
