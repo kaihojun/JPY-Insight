@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load tz %}
+{% block title %}{{ briefing.briefing_date|date:"Y-m-d" }} AI 경제 브리핑 | JPY Insight{% endblock %}
+{% block content %}
+<div class="mb-4">
+    <div class="briefing-header mb-2">
+        <h2 class="fw-bold mb-0">AI 경제 브리핑 상세</h2>
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'news:briefing_history' %}">히스토리로 돌아가기</a>
+    </div>
+    <p class="text-muted mb-0">{{ briefing.briefing_date|date:"Y.m.d" }} · 생성: {{ briefing.generated_at|localtime|date:"Y.m.d H:i" }} KST</p>
+</div>
+{% include "news/briefing.html" with briefing=briefing briefing_heading="일별 엔화 경제 브리핑" briefing_error=False compact=False is_detail=True %}
+<section class="dashboard-card mb-4 briefing-card">
+    <div class="briefing-header">
+        <h5 class="fw-bold mb-0">브리핑에 사용된 뉴스</h5>
+        <span class="small text-muted">현재 조회 가능 {{ related_news|length }}건 / 생성 당시 {{ briefing.news_count }}건</span>
+    </div>
+    {% if related_news|length != briefing.news_count %}
+        <p class="alert alert-secondary small">생성 이후 분석 상태 또는 공개 조건이 변경되어 일부 관련 뉴스가 표시되지 않을 수 있습니다.</p>
+    {% endif %}
+    <div class="briefing-related-list">
+        {% for item in related_news %}
+            <article class="briefing-related-item">
+                <div class="news-thumb-row mb-3">
+                    {% include "news/thumbnail.html" with item=item only %}
+                    <div class="news-thumb-content">
+                        <div class="briefing-header mb-2">
+                            <span class="briefing-meta">{{ item.source }}{% if item.category %} · {{ item.category }}{% endif %}</span>
+                            {% if item.impact == "STRONG" %}
+                                <span class="badge bg-danger">강세 요인</span>
+                            {% elif item.impact == "WEAK" %}
+                                <span class="badge bg-primary">약세 요인</span>
+                            {% elif item.impact == "NEUTRAL" %}
+                                <span class="badge bg-secondary">중립적 요인</span>
+                            {% else %}
+                                <span class="badge bg-secondary">영향 불확실</span>
+                            {% endif %}
+                        </div>
+                        <h6 class="fw-bold briefing-title">{{ item.title_ko|default:item.title }}</h6>
+                        <p class="briefing-meta mb-2">{% if item.published_at %}{{ item.published_at|localtime|date:"Y.m.d H:i" }} KST{% else %}발행일 미확인{% endif %}</p>
+                    </div>
+                </div>
+                <p class="briefing-summary mb-2">{{ item.summary }}</p>
+                <div class="briefing-empty mb-2">
+                    <h6 class="fw-semibold small">엔화 영향 분석</h6>
+                    <p class="briefing-summary mb-0">{{ item.analysis }}</p>
+                </div>
+                {% if item.source_url|slice:":8" == "https://" or item.source_url|slice:":7" == "http://" %}
+                    <a href="{{ item.source_url }}" target="_blank" rel="noopener noreferrer" class="small fw-semibold text-decoration-none">뉴스 원문 보기 &#8599;</a>
+                {% endif %}
+            </article>
+        {% empty %}
+            <p class="small text-muted mb-0">현재 조회 가능한 관련 뉴스가 없습니다.</p>
+        {% endfor %}
+    </div>
+</section>
+<p class="small text-muted mt-4">이 결과는 해당 날짜에 생성된 AI 분석 기록입니다. 실제 엔화 환율 방향 또는 투자 수익을 보장하지 않습니다.</p>
+{% endblock %}

@@ -33,3 +33,6 @@ Thumbs.db
 .pytest_cache/
 .coverage
 htmlcov/
+
+# AI analysis process lock
+.ai-analysis.lock

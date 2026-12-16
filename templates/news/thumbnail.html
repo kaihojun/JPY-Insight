@@ -1,0 +1,11 @@
+{% load static news_thumbnail %}
+<figure class="news-thumb{% if compact %} news-thumb-compact{% endif %}">
+    <img src="{% static item|news_thumbnail %}"
+         class="news-thumb-image"
+         alt=""
+         width="640" height="360"
+         loading="lazy" decoding="async">
+    {% if not compact %}
+        <figcaption class="news-thumb-caption">분류별 대표 이미지</figcaption>
+    {% endif %}
+</figure>

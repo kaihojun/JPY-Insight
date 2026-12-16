@@ -8,6 +8,12 @@ from django.views.decorators.http import require_GET
 from .models import News
 from .services import get_news_queryset
 
+from django.db import DatabaseError
+
+from news.briefing_queries import (
+    get_today_briefing,
+)
+
 
 NEWS_PAGE_SIZE = 10
 
@@ -101,6 +107,19 @@ def index(request):
         request.GET.get("page", 1)
     )
 
+    # 오늘의 AI 경제 브리핑 조회
+    today_briefing = None
+
+    briefing_load_error = False
+
+    try:
+
+        today_briefing = get_today_briefing()
+
+    except DatabaseError:
+
+        briefing_load_error = True
+
     context = {
         "statistics": statistics,
 
@@ -113,6 +132,9 @@ def index(request):
 
         "selected_source": selected_source,
         "selected_status": selected_status,
+
+        "today_briefing": today_briefing,
+        "briefing_load_error": briefing_load_error,
     }
 
     return render(

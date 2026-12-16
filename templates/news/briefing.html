@@ -1,0 +1,43 @@
+{% load tz %}
+<section class="dashboard-card mb-4 briefing-card">
+    <div class="briefing-header">
+        <h5 class="fw-bold mb-0">{{ briefing_heading }}</h5>
+        <a href="{% url 'news:briefing_history' %}" class="small fw-semibold text-decoration-none">지난 브리핑 보기 &rsaquo;</a>
+    </div>
+
+    {% if briefing_error %}
+        <div class="briefing-empty" role="status">
+            <p class="mb-0 text-muted">브리핑 정보를 불러오지 못했습니다. 잠시 후 다시 조회해 주세요.</p>
+        </div>
+    {% elif briefing %}
+        <p class="briefing-meta mb-2">{{ briefing.briefing_date|date:"Y.m.d" }} · 오전 09:00 KST 기준</p>
+        <h6 class="fw-bold briefing-title mb-2">{{ briefing.title }}</h6>
+        <p class="briefing-meta mb-3">
+            분석 기간: {{ briefing.period_start|localtime|date:"Y.m.d H:i" }} ~ {{ briefing.period_end|localtime|date:"Y.m.d H:i" }} KST (종료 시각 제외)
+        </p>
+        {% include "news/briefing_stats.html" with briefing=briefing only %}
+
+        <h6 class="fw-semibold mt-3 mb-2">AI 종합 경제 동향</h6>
+        <div class="briefing-summary">{% if compact %}{{ briefing.summary|truncatechars:300 }}{% else %}{{ briefing.summary }}{% endif %}</div>
+        {% if briefing.keywords %}
+            <h6 class="fw-semibold mt-3 mb-2">주요 경제 키워드</h6>
+            <div class="briefing-keywords">
+                {% for keyword in briefing.keywords %}
+                    <span class="briefing-keyword">{{ keyword }}</span>
+                {% endfor %}
+            </div>
+        {% endif %}
+        <div class="briefing-footer">
+            <span class="small text-muted">분석에 사용된 뉴스 {{ briefing.news_count }}건</span>
+            {% if not is_detail %}<a class="small fw-semibold text-decoration-none" href="{% url 'news:briefing_detail' briefing.briefing_date|date:'Y-m-d' %}">브리핑 상세 보기 &rsaquo;</a>{% endif %}
+        </div>
+        <p class="briefing-meta mb-0">영향별 건수는 저장된 AI 분류이며 환율 상승·하락 확률을 뜻하지 않습니다.</p>
+    {% else %}
+        <div class="briefing-empty">
+            <h6 class="fw-semibold">AI 종합 경제 동향</h6>
+            <p class="text-muted mb-2">아직 생성된 AI 경제 브리핑이 없습니다.</p>
+            {% if not compact %}<p class="small text-muted mb-2">오늘 날짜에 해당하는 브리핑이 없습니다.</p>{% endif %}
+            <p class="small text-muted mb-0">매일 오전 9시 KST 기준으로 분석 가능한 뉴스가 있을 때 브리핑이 생성됩니다. 수집·분석 미완료 또는 실행 지연 등으로 생성되지 않을 수도 있습니다.</p>
+        </div>
+    {% endif %}
+</section>

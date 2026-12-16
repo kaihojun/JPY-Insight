@@ -14,14 +14,23 @@ from django.utils import timezone
 
 from news.clients import get_enabled_sources
 
-from news.scheduler import run_news_collection
-
 from news.constants import (
     NEWS_COLLECTION_INTERVAL_MINUTES,
     NEWS_SCHEDULER_JOB_ID,
     NEWS_SCHEDULER_MAX_INSTANCES,
     NEWS_SCHEDULER_WORKERS,
     NEWS_SCHEDULER_MISFIRE_GRACE_TIME,
+    AI_DAILY_SCHEDULER_JOB_ID,
+    AI_DAILY_MISFIRE_GRACE_TIME,
+)
+
+from news.scheduler import (
+    run_news_collection,
+    run_daily_ai_job,
+)
+
+from news.briefing_services import (
+    BRIEFING_CUTOFF_TIME,
 )
 
 
@@ -65,6 +74,31 @@ class Command(BaseCommand):
                     NEWS_SCHEDULER_MISFIRE_GRACE_TIME
                 ),
             },
+        )
+
+        # 매일 오전 9시 AI 분석 및 브리핑
+        scheduler.add_job(
+            run_daily_ai_job,
+
+            trigger="cron",
+
+            hour=BRIEFING_CUTOFF_TIME.hour,
+
+            minute=BRIEFING_CUTOFF_TIME.minute,
+
+            id=AI_DAILY_SCHEDULER_JOB_ID,
+
+            name="일별 AI 경제 브리핑",
+
+            max_instances=1,
+
+            coalesce=True,
+
+            misfire_grace_time=(
+                AI_DAILY_MISFIRE_GRACE_TIME
+            ),
+
+            replace_existing=True,
         )
 
         # 경제 뉴스 수집 작업 등록
@@ -119,6 +153,17 @@ class Command(BaseCommand):
         )
 
         self.stdout.write("=" * 60)
+
+        self.stdout.write(
+            self.style.SUCCESS(
+                "AI 경제 뉴스 분석 및 브리핑: "
+                "매일 오전 09:00 KST"
+            )
+        )
+
+        self.stdout.write(
+            "실행 순서: 뉴스 수집 → AI 분석 → 브리핑 생성"
+        )
 
         try:
 

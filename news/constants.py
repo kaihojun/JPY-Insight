@@ -275,3 +275,65 @@ NEWS_SCHEDULER_MAX_INSTANCES = 1
 NEWS_SCHEDULER_WORKERS = 1
 
 NEWS_SCHEDULER_MISFIRE_GRACE_TIME = 300
+
+# ==================================================
+# Gemini AI 분석 설정
+# ==================================================
+
+AI_REQUEST_TIMEOUT_MS = 30_000
+
+AI_MAX_ATTEMPTS = 2
+
+AI_RETRY_DELAY_SECONDS = 2
+
+AI_TEMPERATURE = 0.2
+
+AI_MAX_OUTPUT_TOKENS = 4096
+
+AI_MAX_INPUT_CHARS = 60_000
+
+
+# 재시도 가능한 HTTP 상태 코드
+AI_RETRYABLE_STATUS_CODES = frozenset({
+    500,
+    502,
+    503,
+    504,
+})
+
+# ==================================================
+# AI 뉴스 분석 Service 설정
+# ==================================================
+
+AI_NEWS_BATCH_LIMIT = 5
+
+AI_NEWS_SCAN_LIMIT = 20
+
+AI_DAILY_REQUEST_LIMIT = 12
+
+AI_BRIEFING_RESERVED_ATTEMPTS = AI_MAX_ATTEMPTS
+
+AI_ARTICLE_MIN_CHARS = 200
+
+AI_ARTICLE_MAX_CHARS = 35_000
+
+AI_ARTICLE_MAX_RESPONSE_SIZE = 2 * 1024 * 1024
+
+AI_ANALYSIS_LOCK_FILENAME = ".ai-analysis.lock"
+
+
+# 미국 연준 연설 중 개별 이용 범위를 확인한 URL
+FED_APPROVED_SPEECH_URLS = frozenset({
+    (
+        "https://www.federalreserve.gov"
+        "/newsevents/speech/bowman20261215a.htm"
+    ),
+})
+
+# ==================================================
+# 일별 AI 경제 브리핑 스케줄러 설정
+# ==================================================
+
+AI_DAILY_SCHEDULER_JOB_ID = "daily_ai_briefing"
+
+AI_DAILY_MISFIRE_GRACE_TIME = 3600

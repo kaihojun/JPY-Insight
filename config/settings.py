@@ -189,3 +189,17 @@ LOGGING = {
         },
     }
 }
+
+# ==================================================
+# Gemini API
+# ==================================================
+
+GEMINI_API_KEY = os.getenv(
+    "GEMINI_API_KEY",
+    "",
+).strip()
+
+GEMINI_MODEL = os.getenv(
+    "GEMINI_MODEL",
+    "",
+).strip()

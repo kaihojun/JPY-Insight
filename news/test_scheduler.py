@@ -239,12 +239,22 @@ class NewsSchedulerCommandTests(SimpleTestCase):
             NEWS_SCHEDULER_MISFIRE_GRACE_TIME,
         )
 
-        job_settings = (
-            scheduler.add_job.call_args.kwargs
+        self.assertEqual(
+            scheduler.add_job.call_count,
+            2,
         )
 
+        jobs = {
+            call.kwargs["id"]: call
+            for call in scheduler.add_job.call_args_list
+        }
+
+        rss_job = jobs[NEWS_SCHEDULER_JOB_ID]
+
+        job_settings = rss_job.kwargs
+
         self.assertEqual(
-            scheduler.add_job.call_args.args[0],
+            rss_job.args[0],
             run_news_collection,
         )
 

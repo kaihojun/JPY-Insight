@@ -16,30 +16,7 @@
 
 
 <!-- AI 경제 브리핑 영역 -->
-<section class="dashboard-card mb-4">
-
-    <h5 class="fw-bold mb-3">
-        오늘의 엔화 경제 브리핑
-    </h5>
-
-    <div class="bg-light rounded p-4">
-
-        <h6 class="fw-semibold">
-            AI 종합 경제 동향
-        </h6>
-
-        <p class="text-muted mb-2">
-            아직 생성된 AI 경제 브리핑이 없습니다.
-        </p>
-
-        <small class="text-muted">
-            수집된 경제 뉴스를 기반으로
-            일별 AI 브리핑을 제공할 예정입니다.
-        </small>
-
-    </div>
-
-</section>
+{% include "news/briefing.html" with briefing=today_briefing briefing_heading="오늘의 엔화 경제 브리핑" briefing_error=briefing_load_error compact=False %}
 
 
 <!-- 전체 뉴스 통계 -->
@@ -223,82 +200,87 @@
 
     <article class="dashboard-card mb-3">
 
-        <!-- 뉴스 출처 및 분석 상태 -->
-        <div class="d-flex flex-wrap
-                    justify-content-between
-                    align-items-center gap-2 mb-3">
+        <div class="news-thumb-row mb-3">
+            {% include "news/thumbnail.html" with item=item only %}
+            <div class="news-thumb-content">
+                <!-- 뉴스 출처 및 분석 상태 -->
+                <div class="d-flex flex-wrap
+                            justify-content-between
+                            align-items-center gap-2 mb-3">
 
-            <div class="text-muted small">
+                    <div class="text-muted small">
 
-                {{ item.source }}
+                        {{ item.source }}
 
-                {% if item.analysis_status == "COMPLETED" %}
-                    {% if item.category %}
-                        · {{ item.category }}
+                        {% if item.analysis_status == "COMPLETED" %}
+                            {% if item.category %}
+                                · {{ item.category }}
+                            {% endif %}
+                        {% endif %}
+
+                    </div>
+
+                    {% if item.analysis_status == "COMPLETED" %}
+
+                        <span class="badge bg-success">
+                            분석 완료
+                        </span>
+
+                    {% elif item.analysis_status == "PENDING" %}
+
+                        <span class="badge bg-warning text-dark">
+                            분석 대기
+                        </span>
+
+                    {% elif item.analysis_status == "FAILED" %}
+
+                        <span class="badge bg-danger">
+                            분석 실패
+                        </span>
+
+                    {% else %}
+
+                        <span class="badge bg-secondary">
+                            분석 제외
+                        </span>
+
                     {% endif %}
-                {% endif %}
 
+                </div>
+
+
+                <!-- 뉴스 제목 -->
+                <h5 class="fw-bold mb-2">
+
+                    {% if item.analysis_status == "COMPLETED" and item.title_ko %}
+
+                        {{ item.title_ko }}
+
+                    {% else %}
+
+                        {{ item.title }}
+
+                    {% endif %}
+
+                </h5>
+
+
+                <!-- 뉴스 발행 날짜 -->
+                <p class="text-muted small mb-3">
+
+                    {% if item.published_at %}
+
+                        {{ item.published_at|date:"Y.m.d H:i" }} KST
+
+                    {% else %}
+
+                        발행일 미확인
+
+                    {% endif %}
+
+                </p>
             </div>
-
-            {% if item.analysis_status == "COMPLETED" %}
-
-                <span class="badge bg-success">
-                    분석 완료
-                </span>
-
-            {% elif item.analysis_status == "PENDING" %}
-
-                <span class="badge bg-warning text-dark">
-                    분석 대기
-                </span>
-
-            {% elif item.analysis_status == "FAILED" %}
-
-                <span class="badge bg-danger">
-                    분석 실패
-                </span>
-
-            {% else %}
-
-                <span class="badge bg-secondary">
-                    분석 제외
-                </span>
-
-            {% endif %}
-
         </div>
-
-
-        <!-- 뉴스 제목 -->
-        <h5 class="fw-bold mb-2">
-
-            {% if item.analysis_status == "COMPLETED" and item.title_ko %}
-
-                {{ item.title_ko }}
-
-            {% else %}
-
-                {{ item.title }}
-
-            {% endif %}
-
-        </h5>
-
-
-        <!-- 뉴스 발행 날짜 -->
-        <p class="text-muted small mb-3">
-
-            {% if item.published_at %}
-
-                {{ item.published_at|date:"Y.m.d H:i" }} KST
-
-            {% else %}
-
-                발행일 미확인
-
-            {% endif %}
-
-        </p>
 
 
         <!-- AI 분석이 완료된 뉴스 -->

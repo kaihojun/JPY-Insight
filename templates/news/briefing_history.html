@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load tz %}
+{% block title %}AI 경제 브리핑 히스토리 | JPY Insight{% endblock %}
+{% block content %}
+<div class="mb-4">
+    <div class="briefing-header mb-2">
+        <h2 class="fw-bold mb-0">AI 경제 브리핑 히스토리</h2>
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'news:index' %}">경제 뉴스로 돌아가기</a>
+    </div>
+    <p class="text-muted mb-0">저장된 일별 AI 분석 결과를 날짜별로 조회합니다. 전체 {{ page_obj.paginator.count }}건</p>
+</div>
+{% for briefing in page_obj %}
+    <article class="dashboard-card briefing-card mb-3">
+        <div class="briefing-header">
+            <span class="briefing-meta">{{ briefing.briefing_date|date:"Y.m.d" }} · 오전 09:00 KST 기준</span>
+            <span class="small text-muted">분석 뉴스 {{ briefing.news_count }}건</span>
+        </div>
+        <h5 class="fw-bold briefing-title mb-3">
+            <a class="text-decoration-none text-dark" href="{% url 'news:briefing_detail' briefing.briefing_date|date:'Y-m-d' %}">{{ briefing.title }}</a>
+        </h5>
+        {% include "news/briefing_stats.html" with briefing=briefing only %}
+        <p class="briefing-summary mt-3 mb-0">{{ briefing.summary|truncatechars:240 }}</p>
+        <div class="briefing-footer">
+            <span class="briefing-meta">생성: {{ briefing.generated_at|localtime|date:"Y.m.d H:i" }} KST</span>
+            <a class="small fw-semibold text-decoration-none" href="{% url 'news:briefing_detail' briefing.briefing_date|date:'Y-m-d' %}">상세 보기 &rsaquo;</a>
+        </div>
+    </article>
+{% empty %}
+    <div class="dashboard-card text-center py-5">
+        <h6 class="fw-semibold">저장된 브리핑이 없습니다.</h6>
+        <p class="text-muted mb-0 small">생성된 브리핑이 있으면 이곳에서 조회할 수 있습니다.</p>
+    </div>
+{% endfor %}
+{% if page_obj.paginator.num_pages > 1 %}
+    <nav class="mt-4" aria-label="브리핑 페이지 이동">
+        <ul class="pagination justify-content-center flex-wrap">
+            {% if page_obj.has_previous %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">이전</a></li>
+            {% endif %}
+            <li class="page-item disabled"><span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+            {% if page_obj.has_next %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">다음</a></li>
+            {% endif %}
+        </ul>
+    </nav>
+{% endif %}
+<p class="small text-muted mt-4">AI 브리핑은 수집 및 분석이 허용된 자료를 기반으로 하며 모든 경제 발표를 포함하지 않습니다. 투자 판단을 보장하지 않습니다.</p>
+{% endblock %}

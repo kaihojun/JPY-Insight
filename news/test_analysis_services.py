@@ -1,0 +1,603 @@
+from datetime import timedelta
+from unittest.mock import patch
+
+from django.test import TestCase, override_settings
+from django.utils import timezone
+
+from filelock import Timeout
+
+from news.ai_budget import (
+    reserve_ai_attempts,
+    get_today_ai_usage,
+)
+
+from news.ai_schemas import (
+    NewsAnalysisResponse,
+)
+
+from news.analysis_services import (
+    analyze_pending_news,
+    get_analysis_candidates,
+    save_analysis_result,
+)
+
+from news.exceptions import (
+    AIBudgetExceededError,
+    AIArticlePolicyError,
+    AIArticleFetchError,
+    AIAuthenticationError,
+    AIRateLimitError,
+    AIResponseError,
+)
+
+from news.models import (
+    News,
+    AIRequestBudget,
+)
+
+
+class AIBudgetTests(TestCase):
+
+    # 1. API 요청 예산 예약
+    def test_reserve_budget(self):
+
+        self.assertEqual(
+            reserve_ai_attempts(),
+            2,
+        )
+
+        self.assertEqual(
+            reserve_ai_attempts(),
+            4,
+        )
+
+        self.assertEqual(
+            get_today_ai_usage(),
+            4,
+        )
+
+        self.assertEqual(
+            AIRequestBudget.objects.count(),
+            1,
+        )
+
+    # 2. 뉴스 예산 및 브리핑 여유 확보
+    def test_daily_budget_limit(self):
+
+        for _ in range(5):
+
+            reserve_ai_attempts()
+
+        self.assertEqual(
+            get_today_ai_usage(),
+            10,
+        )
+
+        with self.assertRaises(
+            AIBudgetExceededError
+        ):
+
+            reserve_ai_attempts()
+
+        self.assertEqual(
+            reserve_ai_attempts(
+                for_briefing=True
+            ),
+            12,
+        )
+
+        with self.assertRaises(
+            AIBudgetExceededError
+        ):
+
+            reserve_ai_attempts(
+                for_briefing=True
+            )
+
+        self.assertEqual(
+            get_today_ai_usage(),
+            12,
+        )
+
+
+@override_settings(
+    GEMINI_API_KEY="test-api-key",
+    GEMINI_MODEL="test-model",
+)
+class NewsAnalysisServiceTests(TestCase):
+
+    def setUp(self):
+
+        self.news = self.create_news()
+
+        self.result = NewsAnalysisResponse(
+            title_ko="가상 통화정책 발표",
+            summary="가상의 금리 정책 발표입니다.",
+            category="통화정책",
+            keywords=["금리", "엔화"],
+            impact="UNCERTAIN",
+            analysis="원화 관련 정보가 부족합니다.",
+            is_key_event=False,
+            event_date=None,
+        )
+
+        fetch_patcher = patch(
+            "news.analysis_services.fetch_article_text"
+        )
+
+        self.mock_fetch = fetch_patcher.start()
+
+        self.addCleanup(
+            fetch_patcher.stop
+        )
+
+        self.mock_fetch.return_value = (
+            "This is a fictional monetary "
+            "policy announcement for testing. "
+        ) * 10
+
+        ai_patcher = patch(
+            "news.analysis_services.generate_news_analysis"
+        )
+
+        self.mock_ai = ai_patcher.start()
+
+        self.addCleanup(
+            ai_patcher.stop
+        )
+
+        self.mock_ai.return_value = (
+            self.result
+        )
+
+        lock_patcher = patch(
+            "news.analysis_services.FileLock"
+        )
+
+        self.mock_lock = lock_patcher.start()
+
+        self.addCleanup(
+            lock_patcher.stop
+        )
+
+    def create_news(self, **overrides):
+
+        data = {
+            "title": "Test monetary announcement",
+
+            "source": "Federal Reserve",
+
+            "source_url": (
+                "https://www.federalreserve.gov"
+                "/newsevents/pressreleases/"
+                "monetary20261209a.htm"
+            ),
+
+            "source_excerpt": "",
+
+            "published_at": (
+                timezone.now()
+                - timedelta(hours=1)
+            ),
+
+            "impact": "UNCERTAIN",
+
+            "analysis_status": (
+                News.AnalysisStatus.SKIPPED
+            ),
+
+            "analysis_allowed": False,
+        }
+
+        data.update(overrides)
+
+        return News.objects.create(
+            **data
+        )
+
+    # 3. SKIPPED 뉴스 정상 분석
+    def test_analyze_news(self):
+
+        summary = analyze_pending_news(
+            limit=1
+        )
+
+        self.news.refresh_from_db()
+
+        self.assertEqual(
+            summary["completed_count"],
+            1,
+        )
+
+        self.assertEqual(
+            self.news.analysis_status,
+            News.AnalysisStatus.COMPLETED,
+        )
+
+        self.assertTrue(
+            self.news.analysis_allowed
+        )
+
+        self.assertEqual(
+            self.news.title_ko,
+            self.result.title_ko,
+        )
+
+        self.assertEqual(
+            self.news.keywords,
+            self.result.keywords,
+        )
+
+        self.assertIsNotNone(
+            self.news.analyzed_at
+        )
+
+        self.assertEqual(
+            get_today_ai_usage(),
+            2,
+        )
+
+        self.mock_ai.assert_called_once()
+
+    # 4. 분석 완료 뉴스 재호출 방지
+    def test_completed_news_not_reanalyzed(self):
+
+        analyze_pending_news(limit=1)
+
+        self.mock_ai.reset_mock()
+        self.mock_fetch.reset_mock()
+
+        summary = analyze_pending_news(
+            limit=1
+        )
+
+        self.assertEqual(
+            summary["selected_count"],
+            0,
+        )
+
+        self.mock_ai.assert_not_called()
+        self.mock_fetch.assert_not_called()
+
+        self.assertEqual(
+            get_today_ai_usage(),
+            2,
+        )
+
+    # 5. 미승인 자료 분석 제외
+    def test_disallowed_article(self):
+
+        self.mock_fetch.side_effect = (
+            AIArticlePolicyError(
+                "Disallowed article"
+            )
+        )
+
+        summary = analyze_pending_news(
+            limit=1
+        )
+
+        self.news.refresh_from_db()
+
+        self.assertEqual(
+            summary["skipped_count"],
+            1,
+        )
+
+        self.assertEqual(
+            self.news.analysis_status,
+            News.AnalysisStatus.SKIPPED,
+        )
+
+        self.assertFalse(
+            self.news.analysis_allowed
+        )
+
+        self.mock_ai.assert_not_called()
+
+        self.assertEqual(
+            get_today_ai_usage(),
+            0,
+        )
+
+    # 6. 원문 수집 실패
+    def test_article_fetch_failure(self):
+
+        self.mock_fetch.side_effect = (
+            AIArticleFetchError(
+                "Fetch failure"
+            )
+        )
+
+        summary = analyze_pending_news(
+            limit=1
+        )
+
+        self.news.refresh_from_db()
+
+        self.assertEqual(
+            summary["failed_count"],
+            1,
+        )
+
+        self.assertEqual(
+            self.news.analysis_status,
+            News.AnalysisStatus.FAILED,
+        )
+
+        self.mock_ai.assert_not_called()
+
+    # 7. AI 응답 검증 실패
+    def test_invalid_ai_response(self):
+
+        self.mock_ai.side_effect = (
+            AIResponseError(
+                "Invalid AI response"
+            )
+        )
+
+        summary = analyze_pending_news(
+            limit=1
+        )
+
+        self.news.refresh_from_db()
+
+        self.assertEqual(
+            summary["failed_count"],
+            1,
+        )
+
+        self.assertEqual(
+            self.news.analysis_status,
+            News.AnalysisStatus.FAILED,
+        )
+
+        self.assertEqual(
+            self.news.title_ko,
+            "",
+        )
+
+        self.assertIsNone(
+            self.news.analyzed_at
+        )
+
+    # 8. API 인증 오류 시 분석 중단
+    def test_authentication_error(self):
+
+        self.mock_ai.side_effect = (
+            AIAuthenticationError(
+                "Authentication failed"
+            )
+        )
+
+        summary = analyze_pending_news()
+
+        self.news.refresh_from_db()
+
+        self.assertEqual(
+            summary["stop_reason"],
+            "AIAuthenticationError",
+        )
+
+        self.assertEqual(
+            self.news.analysis_status,
+            News.AnalysisStatus.PENDING,
+        )
+
+        self.mock_ai.assert_called_once()
+
+    # 9. API 429 오류 시 추가 호출 중단
+    def test_rate_limit_error(self):
+
+        self.create_news(
+            source_url=(
+                self.news.source_url.replace(
+                    "09a.htm",
+                    "10a.htm",
+                )
+            ),
+        )
+
+        self.mock_ai.side_effect = (
+            AIRateLimitError(
+                "Rate limit exceeded"
+            )
+        )
+
+        summary = analyze_pending_news()
+
+        self.assertEqual(
+            summary["stop_reason"],
+            "AIRateLimitError",
+        )
+
+        self.mock_ai.assert_called_once()
+
+    # 10. 일별 요청 예산 초과
+    def test_budget_exceeded(self):
+
+        for _ in range(5):
+
+            reserve_ai_attempts()
+
+        summary = analyze_pending_news()
+
+        self.news.refresh_from_db()
+
+        self.assertEqual(
+            summary["stop_reason"],
+            "DAILY_BUDGET_EXCEEDED",
+        )
+
+        self.assertEqual(
+            self.news.analysis_status,
+            News.AnalysisStatus.PENDING,
+        )
+
+        self.mock_ai.assert_not_called()
+
+    # 11. 다른 분석 작업이 실행 중인 경우
+    def test_analysis_already_running(self):
+
+        self.mock_lock.return_value.__enter__.side_effect = (
+            Timeout("test.lock")
+        )
+
+        summary = analyze_pending_news()
+
+        self.assertEqual(
+            summary["stop_reason"],
+            "ANALYSIS_ALREADY_RUNNING",
+        )
+
+        self.mock_fetch.assert_not_called()
+        self.mock_ai.assert_not_called()
+
+    # 12. 발행일 이후 이벤트 날짜 거부
+    def test_future_event_date_rejected(self):
+
+        self.news.analysis_allowed = True
+
+        self.news.analysis_status = (
+            News.AnalysisStatus.PENDING
+        )
+
+        self.news.save()
+
+        result = self.result.model_copy(
+            update={
+                "is_key_event": True,
+                "event_date": (
+                    timezone.localdate()
+                    + timedelta(days=2)
+                ),
+            },
+        )
+
+        with self.assertRaises(
+            AIResponseError
+        ):
+
+            save_analysis_result(
+                self.news.id,
+                result,
+            )
+
+        self.news.refresh_from_db()
+
+        self.assertEqual(
+            self.news.title_ko,
+            "",
+        )
+
+    # 13. 최근 7일 및 기관 필터링
+    def test_candidate_selection(self):
+
+        self.create_news(
+            source="Bank of Japan",
+            source_url="https://www.boj.or.jp/test.htm",
+        )
+
+        self.create_news(
+            source_url=(
+                self.news.source_url.replace(
+                    "09a.htm",
+                    "01a.htm",
+                )
+            ),
+            published_at=(
+                timezone.now()
+                - timedelta(days=8)
+            ),
+        )
+
+        candidates = list(
+            get_analysis_candidates()
+        )
+
+        self.assertEqual(
+            candidates,
+            [self.news],
+        )
+
+    # 14. FAILED 상태는 명시적 재시도만 허용
+    def test_failed_news_retry_policy(self):
+
+        self.news.analysis_status = (
+            News.AnalysisStatus.FAILED
+        )
+
+        self.news.save()
+
+        self.assertFalse(
+            get_analysis_candidates().exists()
+        )
+
+        self.assertTrue(
+            get_analysis_candidates(
+                retry_failed=True
+            ).exists()
+        )
+
+    # 브리핑 분석 기간 경계 검증
+    def test_candidate_period(self):
+
+        now = timezone.now()
+
+        start = now - timedelta(hours=25)
+
+        end = now - timedelta(hours=1)
+
+        self.news.published_at = start
+        self.news.save()
+
+        self.create_news(
+            source_url=self.news.source_url.replace(
+                "09a.htm",
+                "09b.htm",
+            ),
+            published_at=end,
+        )
+
+        self.create_news(
+            source_url=self.news.source_url.replace(
+                "09a.htm",
+                "09c.htm",
+            ),
+            published_at=(
+                start - timedelta(seconds=1)
+            ),
+        )
+
+        candidates = list(
+            get_analysis_candidates(
+                now=now,
+                period_start=start,
+                period_end=end,
+            )
+        )
+
+        self.assertEqual(
+            candidates,
+            [self.news],
+        )
+
+    # 잘못된 분석 기간 검증
+    def test_invalid_candidate_period(self):
+
+        now = timezone.now()
+
+        with self.assertRaises(ValueError):
+
+            get_analysis_candidates(
+                now=now,
+                period_start=now,
+            )
+
+        with self.assertRaises(ValueError):
+
+            get_analysis_candidates(
+                now=now,
+                period_start=now,
+                period_end=now,
+            )

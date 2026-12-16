@@ -21,6 +21,10 @@ from portfolio.presentation import (
 
 from news.services import get_recent_news
 
+from news.briefing_queries import (
+    get_latest_briefing,
+)
+
 
 logger = logging.getLogger("exchange.dashboard")
 
@@ -89,6 +93,23 @@ def index(request):
             "대시보드 경제 뉴스 조회 실패"
         )
 
+    # 최근 AI 경제 브리핑 조회
+    latest_briefing = None
+
+    briefing_load_error = False
+
+    try:
+
+        latest_briefing = get_latest_briefing()
+
+    except DatabaseError:
+
+        briefing_load_error = True
+
+        logger.exception(
+            "최근 AI 경제 브리핑 조회 실패"
+        )
+
     # Template 전달 데이터
     context = {
 
@@ -112,6 +133,9 @@ def index(request):
         "recent_news": recent_news,
 
         "news_load_error": news_load_error,
+
+        "latest_briefing": latest_briefing,
+        "briefing_load_error": briefing_load_error,
     }
 
     return render(

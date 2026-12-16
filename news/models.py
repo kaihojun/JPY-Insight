@@ -246,3 +246,28 @@ class DailyBriefing(models.Model):
 
     def __str__(self):
         return f"{self.briefing_date} - {self.title}"
+
+
+class AIRequestBudget(models.Model):
+    """
+    날짜별 AI API 요청 예약량을 관리한다.
+    """
+
+    day = models.DateField(
+        unique=True,
+    )
+
+    reserved_attempts = models.PositiveIntegerField(
+        default=0,
+    )
+
+    class Meta:
+
+        ordering = ["-day"]
+
+    def __str__(self):
+
+        return (
+            f"{self.day}: "
+            f"{self.reserved_attempts}"
+        )
