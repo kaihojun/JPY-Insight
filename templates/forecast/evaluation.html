@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}모델 성능 평가 | JPY Insight{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/evaluation.css' %}">{% endblock %}
+{% block content %}
+<section id="evaluation-app" class="ev-app py-4" data-api="{% url 'forecast_api:evaluation' %}">
+<header class="mb-4"><a href="{% url 'forecast_page:index' %}" class="btn btn-outline-secondary btn-sm mb-3">환율 예측으로 돌아가기</a><h1 class="h3">모델 성능 평가</h1><p class="text-muted">ARIMA Backtesting · Naive Benchmark · 원 / 100엔</p></header>
+<div id="ev-status" class="alert alert-info" role="status" aria-live="polite">평가 결과를 계산하는 중입니다. 최초 조회는 시간이 걸릴 수 있습니다.</div>
+<button id="ev-retry" type="button" class="btn btn-outline-primary mb-3" hidden>다시 조회</button>
+<div id="ev-results" hidden>
+<section class="ev-card mb-3"><h2 class="h5">평가 데이터 및 모형</h2><p id="ev-data"></p><p id="ev-policy"></p><small id="ev-snapshot" class="ev-wrap"></small><div class="row g-3 mt-1"><div class="col-md-4"><label for="ev-model" class="form-label">평가 모형</label><select id="ev-model" class="form-select"><option value="original">기존 ARIMA</option><option value="candidate" disabled>개선 후보</option></select></div><div class="col-md-4"><label for="ev-mode" class="form-label">평가 방식</label><select id="ev-mode" class="form-select"><option value="walk_forward">Walk-forward</option><option value="fixed_origin">Fixed-origin</option></select></div><div class="col-md-4"><label for="ev-horizon" class="form-label">예측 시차</label><select id="ev-horizon" class="form-select"><option value="1">1일</option><option value="7">7일</option><option value="14">14일</option><option value="30">30일</option></select></div></div></section>
+<p id="ev-context" class="text-muted"></p>
+<div class="row g-3 mb-3" id="ev-kpis"></div>
+<section class="ev-card mb-3"><h2 class="h5">동일 조건 모델 성능 비교</h2><div class="table-responsive"><table class="table table-sm"><thead><tr><th>지표</th><th>Naive</th><th>ARIMA</th><th>개선율</th></tr></thead><tbody id="ev-metrics"></tbody></table></div><p id="ev-winner" class="mb-0"></p></section>
+<section class="ev-card mb-3"><h2 class="h5">Walk-forward 시차별 RMSE</h2><div class="ev-chart"><canvas id="ev-rmse-chart" role="img" aria-label="시차별 RMSE 비교"></canvas></div><div class="table-responsive"><table class="table table-sm"><thead><tr><th>시차</th><th>개수</th><th>Naive RMSE</th><th>ARIMA RMSE</th><th>개선율</th></tr></thead><tbody id="ev-horizons"></tbody></table></div></section>
+<section class="ev-card mb-3"><h2 class="h5">실제 환율 및 ARIMA 예측구간</h2><div class="ev-chart ev-main"><canvas id="ev-forecast-chart" role="img" aria-label="실제 환율과 예측구간"></canvas></div><small>과거 평가 결과이며 미래 수익이나 환율을 보장하지 않습니다.</small><details class="mt-3"><summary>날짜별 예측 상세</summary><div class="table-responsive ev-scroll"><table class="table table-sm"><thead><tr><th>날짜</th><th>기준일</th><th>실제</th><th>ARIMA</th><th>하한</th><th>상한</th></tr></thead><tbody id="ev-points"></tbody></table></div></details></section>
+<section class="ev-card mb-3"><h2 class="h5">예측구간 실제 포함률</h2><p id="ev-coverage-note"></p><div class="table-responsive"><table class="table table-sm"><thead><tr><th>평가 방식</th><th>포함 / 전체</th><th>실제 포함률</th><th>차이 (%p)</th><th>하한 이탈</th><th>상한 이탈</th><th>평균 너비</th><th>Interval Score</th></tr></thead><tbody id="ev-coverage"></tbody></table></div><small>중첩 예측은 독립적이지 않을 수 있습니다. 포함률은 기술통계이며 구간 너비와 함께 해석합니다.</small></section>
+<section class="ev-card mb-3"><h2 class="h5">학습 구간 잔차 진단</h2><p id="ev-residual-info"></p><div class="table-responsive"><table class="table table-sm"><thead><tr><th>검정</th><th>자유도</th><th>통계량</th><th>p-value</th><th>판정 (5%)</th></tr></thead><tbody id="ev-tests"></tbody></table></div><small>Ljung-Box 기각 실패는 독립성의 증명이 아닙니다. Jarque-Bera 기각은 정규성 가정에 대한 경고입니다.</small></section>
+<div class="row g-3 mb-3">
+<div class="col-lg-6"><section class="ev-card"><h2 class="h5">표준화 잔차 시계열</h2><div class="ev-chart"><canvas id="ev-residual-chart" role="img" aria-label="표준화 잔차 시계열"></canvas></div></section></div>
+<div class="col-lg-6"><section class="ev-card"><h2 class="h5">잔차 ACF</h2><div class="ev-chart"><canvas id="ev-acf-chart" role="img" aria-label="잔차 ACF"></canvas></div></section></div>
+<div class="col-lg-6"><section class="ev-card"><h2 class="h5">잔차 히스토그램</h2><div class="ev-chart"><canvas id="ev-hist-chart" role="img" aria-label="잔차 히스토그램"></canvas></div></section></div>
+<div class="col-lg-6"><section class="ev-card"><h2 class="h5">정규 Q-Q Plot</h2><div class="ev-chart"><canvas id="ev-qq-chart" role="img" aria-label="정규 Q-Q Plot"></canvas></div></section></div>
+</div>
+<section class="ev-card mb-3"><h2 class="h5">표준화 잔차 이상치 (|z| &gt; 3)</h2><div class="table-responsive ev-scroll"><table class="table table-sm"><thead><tr><th>날짜</th><th>잔차</th><th>표준화 잔차</th></tr></thead><tbody id="ev-outliers"></tbody></table></div></section>
+<section class="ev-card mb-3"><h2 class="h5">학습 구간 내부 모형 탐색</h2><p id="ev-opt-info"></p><div class="table-responsive"><table class="table table-sm"><thead><tr><th>ARIMA</th><th>상태</th><th>내부 RMSE</th><th>내부 MAE</th><th>선정 여부</th></tr></thead><tbody id="ev-candidates"></tbody></table></div><p id="ev-opt-status"></p><p id="ev-candidate-compare"></p><small>후보 선정은 내부 검증으로 수행합니다. 운영 예측 모형은 자동 변경하지 않습니다.</small></section>
+</div></section>
+{% endblock %}
+{% block extra_js %}{{ block.super }}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script><script src="{% static 'js/evaluation.js' %}" defer></script>{% endblock %}

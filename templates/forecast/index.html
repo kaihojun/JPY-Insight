@@ -4,7 +4,7 @@
 {% block content %}
 <link rel="stylesheet" href="{% static 'css/forecast.css' %}">
 <section id="forecast-app" data-api="{% url 'forecast_api:prediction' %}" class="forecast-app py-4">
-  <header class="mb-4"><h1 class="h3">엔화 환율 예측</h1><p class="text-muted">ARIMA 기반 시계열 분석 · 원 / 100엔 · 달력일 기준</p></header>
+  <header class="mb-4"><h1 class="h3">엔화 환율 예측</h1><p class="text-muted">ARIMA 기반 시계열 분석 · 원 / 100엔 · 달력일 기준</p><a class="btn btn-outline-primary" href="{% url 'forecast_page:evaluation' %}">모델 성능 평가 보기</a></header>
   <div class="d-flex flex-wrap align-items-center gap-2 mb-3" role="group" aria-label="예측 기간">
     <button type="button" class="btn btn-outline-primary" data-horizon="7" aria-pressed="false">7일</button>
     <button type="button" class="btn btn-outline-primary" data-horizon="14" aria-pressed="false">14일</button>
