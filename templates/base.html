@@ -107,9 +107,9 @@
                     대시보드
                 </a>
 
-                <span class="menu-link pending">
+                <a href="{% url 'exchange:index' %}" class="menu-link">
                     환율 조회
-                </span>
+                </a>
 
                 <a href="{% url 'portfolio:index' %}"
                    class="menu-link {% if request.resolver_match.namespace == 'portfolio' %}active{% endif %}">
@@ -131,10 +131,11 @@
                     환율 예측
                 </a>
 
+                <!--
                 <span class="menu-link pending">
-                    목표 환율 알림
+                    목표 환율 알림  // 추후 개발
                 </span>
-
+                -->
             </nav>
 
         </aside>

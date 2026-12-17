@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}환율 조회 | JPY Insight{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/exchange.css' %}">
+<section id="exchange-app" class="ex-page py-4" data-history-url="{% url 'exchange:rate_history_api' %}" data-short-history-url="{% url 'exchange:short_history_api' %}" data-latest-url="{% url 'exchange:latest_rate_api' %}">
+  <header class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <div><h1 class="h3 mb-1">엔화 환율 조회</h1><p class="text-muted mb-0">JPY / KRW · 100엔 기준</p></div>
+    <button type="button" id="ex-refresh" class="btn btn-outline-primary">새로고침</button>
+  </header>
+  <p id="ex-status" class="alert alert-info" role="status" aria-live="polite">환율을 불러오는 중입니다.</p>
+  <div class="row g-3 mb-3">
+    <div class="col-lg-6"><section class="ex-card h-100">
+      <h2 class="h6">현재 시장 환율</h2><strong id="ex-rate" class="ex-rate">—</strong>
+      <p id="ex-observed" class="text-muted small mb-1">관측 시간: —</p><p id="ex-source" class="small mb-0">출처: Twelve Data</p>
+    </section></div>
+    <div class="col-lg-6"><section class="ex-card h-100">
+      <h2 class="h6">직전 일별 환율 대비</h2><strong id="ex-change" class="ex-rate">—</strong>
+      <p id="ex-previous" class="text-muted small mb-0">비교 환율: —</p>
+    </section></div>
+  </div>
+  <p class="text-muted small">시장 환율은 2분마다 수집을 시도하며 화면은 30초마다 DB를 조회합니다. 비교 기준은 Frankfurter의 직전 일별 환율이며 공식 전일 종가 대비 등락률과 다를 수 있습니다.</p>
+  <p id="ex-checked" class="text-muted small">마지막 조회: —</p>
+  <section class="ex-card mt-4" aria-labelledby="ex-history-title">
+    <h2 id="ex-history-title" class="h5 mb-3">환율 추이</h2>
+    <div id="ex-periods" class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="조회 기간">
+      <button type="button" class="btn btn-sm btn-outline-primary" data-period="1d" aria-pressed="false">1일</button>
+      <button type="button" class="btn btn-sm btn-outline-primary" data-period="1w" aria-pressed="false">1주</button>
+      <button type="button" class="btn btn-sm btn-primary" data-period="1m" aria-pressed="true">1개월</button>
+      <button type="button" class="btn btn-sm btn-outline-primary" data-period="3m" aria-pressed="false">3개월</button>
+      <button type="button" class="btn btn-sm btn-outline-primary" data-period="6m" aria-pressed="false">6개월</button>
+      <button type="button" class="btn btn-sm btn-outline-primary" data-period="1y" aria-pressed="false">1년</button>
+      <button type="button" class="btn btn-sm btn-outline-primary" data-period="5y" aria-pressed="false">5년</button>
+    </div>
+    <p id="ex-history-status" class="small text-muted" role="status" aria-live="polite">환율 데이터를 불러오는 중입니다.</p>
+    <div class="ex-chart-wrap" id="ex-chart-wrap" hidden><canvas id="ex-chart" role="img" aria-label="기간별 환율 추이 그래프"></canvas></div>
+    <p id="ex-history-note" class="small text-muted mb-0 mt-2"></p>
+    <div class="border-top mt-4 pt-3" aria-label="선택 기간 환율 요약" aria-live="polite">
+      <div class="row g-3">
+        <div class="col-6 col-lg-3"><p class="text-muted small mb-1">최고 환율</p><strong id="ex-summary-max" class="fs-5 ex-up">—</strong></div>
+        <div class="col-6 col-lg-3"><p class="text-muted small mb-1">최저 환율</p><strong id="ex-summary-min" class="fs-5 ex-down">—</strong></div>
+        <div class="col-6 col-lg-3"><p class="text-muted small mb-1">평균 환율</p><strong id="ex-summary-average" class="fs-5">—</strong></div>
+        <div class="col-6 col-lg-3"><p class="text-muted small mb-1">관측 건수</p><strong id="ex-summary-count" class="fs-5">—</strong></div>
+      </div>
+      <p id="ex-summary-note" class="small text-muted mb-0 mt-3"></p>
+    </div>
+  </section>
+  <section class="ex-card mt-4" aria-labelledby="ex-converter-title">
+    <h2 id="ex-converter-title" class="h5 mb-3">환율 변환 계산기</h2>
+    <div class="row g-3 align-items-end">
+      <div class="col-md-4"><label for="ex-convert-direction" class="form-label">변환 방향</label><select id="ex-convert-direction" class="form-select"><option value="krw">원화 → 엔화</option><option value="jpy">엔화 → 원화</option></select></div>
+      <div class="col-md-4"><label for="ex-convert-amount" id="ex-convert-label" class="form-label">원화 금액 (KRW)</label><input id="ex-convert-amount" class="form-control" type="number" min="0" max="1000000000000" step="any" value="1000000" inputmode="decimal"></div>
+      <div class="col-md-4"><p class="text-muted small mb-1">예상 환전 금액</p><output id="ex-convert-result" class="fs-4 fw-bold" aria-live="polite">—</output></div>
+    </div>
+    <p id="ex-convert-rate" class="small text-muted mt-3 mb-1">적용 환율: —</p>
+    <p id="ex-convert-status" class="small text-muted mb-1" role="status">시장 환율을 기다리는 중입니다.</p>
+    <p class="small text-muted mb-0">참고용 계산이며 환전 수수료 및 은행별 환율 차이는 반영하지 않습니다.</p>
+  </section>
+  <section class="ex-card mt-4" aria-labelledby="ex-table-title">
+    <h2 id="ex-table-title" class="h5 mb-3">환율 상세 내역</h2>
+    <p id="ex-table-status" class="small text-muted" role="status" aria-live="polite">환율 데이터를 불러오는 중입니다.</p>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-2">
+        <thead><tr><th scope="col" id="ex-table-date-heading">기준 날짜</th><th scope="col" class="text-end">환율 (원 / 100엔)</th><th scope="col" class="text-end">직전 관측 대비 변동액</th><th scope="col" class="text-end">변동률</th></tr></thead>
+        <tbody id="ex-table-body"></tbody>
+      </table>
+    </div>
+    <p id="ex-table-note" class="small text-muted mb-2"></p>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2" aria-label="상세 내역 페이지">
+      <span id="ex-table-page" class="small text-muted" aria-live="polite">0 / 0</span>
+      <div class="btn-group" role="group" aria-label="페이지 이동">
+        <button type="button" id="ex-table-prev" class="btn btn-sm btn-outline-primary" disabled>이전</button>
+        <button type="button" id="ex-table-next" class="btn btn-sm btn-outline-primary" disabled>다음</button>
+      </div>
+    </div>
+  </section>
+</section>
+{% endblock %}
+{% block extra_js %}
+{{ block.super }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" defer></script>
+<script src="{% static 'js/exchange_converter.js' %}?v=day11-step06-fix1" defer></script>
+<script src="{% static 'js/exchange.js' %}?v=day11-step06-fix1" defer></script>
+<script src="{% static 'js/exchange_table.js' %}?v=day11-step07" defer></script>
+<script src="{% static 'js/exchange_history.js' %}?v=day11-step07" defer></script>
+{% endblock %}

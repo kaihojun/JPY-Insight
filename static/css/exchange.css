@@ -1,0 +1,11 @@
+.ex-page .ex-card {
+  border: 1px solid var(--bs-border-color, #dee2e6);
+  border-radius: 12px;
+  padding: 1.25rem;
+  background: var(--bs-body-bg, #fff);
+}
+.ex-page .ex-rate {display:block;font-size:clamp(1.4rem, 3vw, 2rem);margin:.4rem 0 .75rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.ex-page .ex-up {color:#b42318;}
+.ex-page .ex-down {color:#175cd3;}
+.ex-page .ex-chart-wrap {position:relative;height:clamp(240px,36vw,400px);width:100%;}
+.ex-page .ex-chart-wrap[hidden] {display:none;}

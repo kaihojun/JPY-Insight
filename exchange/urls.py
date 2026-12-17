@@ -1,6 +1,7 @@
 from django.urls import path
-
+from .page_views import exchange_page
 from . import views
+from .short_history_views import short_history_api
 
 
 app_name = "exchange"
@@ -18,6 +19,8 @@ urlpatterns = [
         "api/history/",
         views.rate_history_api,
         name="rate_history_api"
-    )
+    ),
 
+    path("", exchange_page, name="index"),
+    path("api/short-history/", short_history_api, name="short_history_api"),
 ]
