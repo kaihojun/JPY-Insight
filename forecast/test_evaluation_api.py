@@ -5,6 +5,7 @@ from django.urls import reverse, resolve
 from forecast import evaluation_views as views
 from forecast.evaluation_data import EvaluationDataError
 from forecast.training import ModelTrainingError
+from django.test import override_settings
 
 class EvaluationApiTests(SimpleTestCase):
     def request(self, authenticated=True, method='get'):
@@ -12,6 +13,7 @@ class EvaluationApiTests(SimpleTestCase):
         req.user=SimpleNamespace(is_authenticated=authenticated)
         return req
 
+    @override_settings(ROOT_URLCONF="forecast.test_urlconf")
     def test_routes(self):
         for name,view in [('evaluation',views.evaluation_api),('evaluation_residuals',views.residuals_api),('evaluation_coverage',views.coverage_api)]:
             self.assertEqual(resolve(reverse('forecast_api:'+name)).func,view)

@@ -2,8 +2,28 @@ from decimal import Decimal
 
 from django import forms
 from django.utils import timezone
+import re
+from decimal import Decimal
 
 from .models import Transaction
+
+
+class CommaAmountInput(forms.TextInput):
+
+    def value_from_datadict(self, data, files, name):
+
+        value = super().value_from_datadict(
+            data, files, name
+        )
+
+        if isinstance(value, str):
+
+            value = value.strip()
+
+            if re.fullmatch(r"[0-9]{1,3}(,[0-9]{3})+", value):
+                value = value.replace(",", "")
+
+        return value
 
 
 class TransactionForm(forms.ModelForm):
@@ -27,18 +47,19 @@ class TransactionForm(forms.ModelForm):
         }
 
         widgets = {
-            "transaction_type": forms.Select(
+            "transaction_type": forms.RadioSelect(
                 attrs={
-                    "class": "form-select"
+                    "class": "pf-choice-input"
                 }
             ),
 
-            "amount_jpy": forms.NumberInput(
+            "amount_jpy": CommaAmountInput(
                 attrs={
                     "class": "form-control",
-                    "placeholder": "예: 100000",
-                    "min": "1",
-                    "step": "1"
+                    "placeholder": "예: 100,000",
+                    "inputmode": "numeric",
+                    "autocomplete": "off",
+                    "maxlength": "19"
                 }
             ),
 
@@ -104,6 +125,10 @@ class TransactionForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
 
         super().__init__(*args, **kwargs)
+
+        self.fields["transaction_type"].choices = (
+            Transaction.TransactionType.choices
+        )
 
         if not self.is_bound and not self.instance.pk:
 

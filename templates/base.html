@@ -25,7 +25,7 @@
     {% block extra_css %}{% endblock %}
 </head>
 
-<body>
+<body class="{% block body_class %}{% endblock %}">
 
     <!-- 상단 Navbar -->
     <header class="topbar">
@@ -96,6 +96,7 @@
     <div class="app-layout">
 
         <!-- 좌측 Sidebar -->
+        {% block sidebar %}
         <aside class="sidebar">
 
             <div class="menu-title">MENU</div>
@@ -126,10 +127,12 @@
                     통계 분석
                 </a>
 
+                {% comment %}
                 <a href="{% url 'forecast_page:index' %}"
-                   class="menu-link {% if request.resolver_match.namespace == 'forecast_page' %}active{% endif %}">
+                class="menu-link {% if request.resolver_match.namespace == 'forecast_page' %}active{% endif %}">
                     환율 예측
                 </a>
+                {% endcomment %}
 
                 <!--
                 <span class="menu-link pending">
@@ -139,9 +142,19 @@
             </nav>
 
         </aside>
+        {% endblock %}
 
         <!-- 페이지별 콘텐츠 -->
         <main class="main-content">
+
+            {% if demo_news_mode %}
+                <div class="alert alert-warning small">
+                    <strong>포트폴리오 시연 모드</strong>
+                    뉴스, AI 분석, 브리핑 및 경제 이벤트는
+                    기능 시연을 위한 가상 샘플입니다.
+                    실제 경제기관 발표 자료가 아닙니다.
+                </div>
+            {% endif %}
 
             {% if user.is_authenticated and user.is_demo %}
 
@@ -150,7 +163,7 @@
                     <strong>체험 모드</strong>
 
                     현재 샘플 투자 데이터를 이용하고 있습니다.
-                    투자 기록 및 알림 설정의 변경은 제한됩니다.
+                    투자 기록의 등록, 수정 및 삭제는 제한됩니다.
 
                 </div>
 

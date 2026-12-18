@@ -1,0 +1,218 @@
+/* 거래 등록 및 수정 카드 */
+.pf-form-card {
+    padding: 28px;
+}
+
+.pf-form-card .form-label {
+    color: #334155;
+    font-size: 0.95rem;
+    margin-bottom: 10px;
+}
+
+.pf-form-card .form-control {
+    min-height: 46px;
+    padding: 10px 14px;
+    border: 1px solid #dbe2eb;
+    border-radius: 9px;
+    background: #f8fafc;
+    color: #0f172a;
+}
+
+.pf-form-card .form-control:focus {
+    background: #ffffff;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+}
+
+
+/* 매수 및 매도 선택 */
+.pf-type-fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.pf-type-fieldset legend {
+    float: none;
+    width: auto;
+}
+
+.pf-type-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.pf-type-option {
+    position: relative;
+}
+
+.pf-choice-input {
+    position: absolute;
+    top: 50%;
+    left: 18px;
+    transform: translateY(-50%);
+    accent-color: #2563eb;
+    z-index: 1;
+    cursor: pointer;
+}
+
+.pf-type-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    padding: 12px 20px 12px 40px;
+    border: 1px solid #dbe2eb;
+    border-radius: 10px;
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.pf-type-label:hover {
+    border-color: #94a3b8;
+}
+
+.pf-choice-input[value="BUY"]:checked + .pf-type-label {
+    color: #1d4ed8;
+    background: #eff6ff;
+    border-color: #2563eb;
+}
+
+.pf-choice-input[value="SELL"]:checked {
+    accent-color: #dc2626;
+}
+
+.pf-choice-input[value="SELL"]:checked + .pf-type-label {
+    color: #dc2626;
+    background: #fef2f2;
+    border-color: #dc2626;
+}
+
+.pf-choice-input:focus-visible + .pf-type-label {
+    outline: 2px solid #2563eb;
+    outline-offset: 3px;
+}
+
+
+/* 엔화 금액 입력 */
+.pf-amount-wrap {
+    display: flex;
+    align-items: center;
+    border: 1px solid #dbe2eb;
+    border-radius: 9px;
+    background: #f8fafc;
+    overflow: hidden;
+}
+
+.pf-amount-wrap:focus-within {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+    background: #ffffff;
+}
+
+.pf-amount-wrap .form-control {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.pf-amount-wrap .form-control:focus {
+    border: 0;
+    box-shadow: none;
+}
+
+.pf-amount-korean {
+    max-width: 48%;
+    padding: 8px 14px 8px 4px;
+    color: #64748b;
+    font-size: 0.85rem;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+
+/* 거래 금액 미리보기 */
+.pf-preview {
+    padding: 22px;
+    border: 1px solid #d5e4fa;
+    border-radius: 12px;
+    background: #eff6ff;
+}
+
+.pf-preview-label {
+    margin-bottom: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #475569;
+}
+
+.pf-preview-amount {
+    color: #1d4ed8;
+    font-size: clamp(1.65rem, 3vw, 2rem);
+    font-weight: 700;
+    letter-spacing: -0.8px;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.pf-preview-korean {
+    margin: 4px 0 0;
+    color: #64748b;
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+}
+
+.pf-preview-divider {
+    height: 1px;
+    margin: 16px 0 12px;
+    background: #d5e4fa;
+}
+
+.pf-preview-note {
+    color: #64748b;
+    font-size: 0.85rem;
+}
+
+
+/* 거래 안내 */
+.pf-guide {
+    padding: 16px 18px;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 0.85rem;
+    line-height: 1.8;
+}
+
+.pf-guide strong {
+    color: #475569;
+}
+
+.pf-guide ul {
+    padding-left: 20px;
+}
+
+
+/* 모바일 대응 */
+@media (max-width: 576px) {
+
+    .pf-form-card {
+        padding: 18px;
+    }
+
+    .pf-preview {
+        padding: 16px;
+    }
+
+    .pf-amount-korean {
+        font-size: 0.75rem;
+    }
+}

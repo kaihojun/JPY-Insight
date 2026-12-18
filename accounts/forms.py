@@ -12,7 +12,7 @@ class SignupForm(UserCreationForm):
 
     email = forms.EmailField(
         required=False,
-        label="이메일"
+        label="이메일 (선택)"
     )
 
     class Meta(UserCreationForm.Meta):
@@ -30,6 +30,13 @@ class SignupForm(UserCreationForm):
 
         for field in self.fields.values():
             field.widget.attrs["class"] = "form-control"
+
+        self.fields["username"].label = "아이디"
+        self.fields["username"].widget.attrs["placeholder"] = "사용할 아이디를 입력하세요"
+        self.fields["email"].widget.attrs["placeholder"] = "example@email.com"
+        self.fields["password1"].widget.attrs["placeholder"] = "비밀번호를 입력하세요"
+        self.fields["password2"].widget.attrs["placeholder"] = "비밀번호를 다시 입력하세요"
+
     
     def clean_username(self):
         username = self.cleaned_data["username"]

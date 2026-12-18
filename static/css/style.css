@@ -538,3 +538,131 @@ a.menu-link:hover {
 @media (max-width: 576px) { .an-page .an-chart { height:250px; } .an-page .an-kpis,.an-page .an-metrics { gap:8px; } .an-page .an-event-grid { grid-template-columns:1fr; } .an-page .an-kpis .dashboard-card { padding:14px; } }
 @media (max-width: 360px) { .an-page .an-kpis,.an-page .an-metrics { grid-template-columns:1fr; } }
 @media (max-width: 576px) { .an-page .an-boxplot { overflow-x:auto; } .an-page .an-boxplot svg { min-width:550px; } }
+
+/* =========================================
+   통계분석 - 사용자 친화적 해석
+========================================= */
+
+/* 종합 해석 영역 */
+.an-page .an-summary-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.an-page .an-summary-item {
+    padding: 15px 18px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+}
+
+.an-page .an-summary-item strong {
+    display: block;
+    margin-bottom: 6px;
+    color: #0f172a;
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.an-page .an-summary-item p {
+    color: #334155;
+    font-size: 0.9rem;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+
+/* 그래프 보는 방법 */
+.an-page .an-guide {
+    margin-top: 20px;
+    padding: 16px 18px;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 0.9rem;
+    line-height: 1.8;
+}
+
+.an-page .an-guide h6 {
+    margin-bottom: 10px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #334155;
+}
+
+.an-page .an-guide ul {
+    padding-left: 20px;
+}
+
+
+/* 그래프 범례 설명 */
+.an-page .an-legend-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 20px;
+    margin-bottom: 12px;
+}
+
+.an-page .an-legend-list span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.85rem;
+}
+
+.an-page .an-legend-list i {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+}
+
+
+/* 그래프 분석 결과 */
+.an-page .an-insight {
+    margin-top: 12px;
+    padding: 16px 18px;
+    background: #eff6ff;
+    border: 1px solid #dbeafe;
+    border-left: 4px solid #2563eb;
+    border-radius: 9px;
+}
+
+.an-page .an-insight h6 {
+    color: #1d4ed8;
+    font-weight: 700;
+    font-size: 0.95rem;
+    margin-bottom: 8px;
+}
+
+.an-page .an-insight p {
+    color: #334155;
+    font-size: 0.9rem;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+
+/* 모바일 */
+@media (max-width: 576px) {
+
+    .an-page .an-guide,
+    .an-page .an-insight,
+    .an-page .an-summary-item {
+        padding: 12px 14px;
+    }
+
+    .an-page .an-legend-list {
+        gap: 8px 12px;
+    }
+
+    .an-page .an-guide,
+    .an-page .an-insight p,
+    .an-page .an-summary-item p {
+        font-size: 0.85rem;
+    }
+
+}

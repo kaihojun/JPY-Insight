@@ -170,6 +170,35 @@ class DailyBriefingServiceTests(TestCase):
 
     def setUp(self):
 
+        super().setUp()
+
+        policy_patcher = patch.dict(
+            "news.analysis_policy.AI_ANALYSIS_SOURCE_POLICY",
+            {
+                "Federal Reserve": True,
+                "Bank of Japan": False,
+                "Bank of Korea": False,
+            },
+        )
+
+        boj_patcher = patch(
+            "news.analysis_policy.BOJ_APPROVED_ARTICLE_URLS",
+            frozenset(),
+        )
+
+        bok_patcher = patch(
+            "news.analysis_policy.BOK_APPROVED_ARTICLE_URLS",
+            frozenset(),
+        )
+
+        for patcher in (
+            policy_patcher,
+            boj_patcher,
+            bok_patcher,
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
         self.now = datetime(
             2026, 12, 16, 13, 0,
             tzinfo=KST,

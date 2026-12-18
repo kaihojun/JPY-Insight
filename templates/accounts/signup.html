@@ -1,4 +1,12 @@
 {% extends 'base.html' %}
+{% load static %}
+
+{% block body_class %}auth-page{% endblock %}
+{% block sidebar %}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/accounts.css' %}">
+{% endblock %}
 
 {% block title %}
 회원가입 | JPY Insight
@@ -6,15 +14,12 @@
 
 {% block content %}
 
-<div class="row justify-content-center py-4">
+<section class="auth-shell auth-signup" aria-labelledby="auth-title">
+        <div class="dashboard-card auth-card">
 
-    <div class="col-12 col-md-9 col-lg-7 col-xl-6">
+            <div class="auth-heading text-center mb-4">
 
-        <div class="dashboard-card p-4">
-
-            <div class="text-center mb-4">
-
-                <h2 class="fw-bold">
+                <h2 class="fw-bold" id="auth-title">
                     회원가입
                 </h2>
 
@@ -25,7 +30,7 @@
             </div>
 
             <form method="POST"
-                  action="{% url 'accounts:signup' %}">
+                  action="{% url 'accounts:signup' %}" data-auth-signup>
 
                 {% csrf_token %}
 
@@ -37,7 +42,7 @@
 
                 {% for field in form %}
 
-                    <div class="mb-3">
+                    <div class="auth-field mb-3">
 
                         <label for="{{ field.id_for_label }}"
                                class="form-label fw-semibold">
@@ -53,7 +58,7 @@
                         {{ field }}
 
                         {% if field.help_text %}
-                            <div class="form-text">
+                            <div class="form-text{% if field.name == 'password1' %} auth-password-rules{% endif %}" id="{{ field.auto_id }}_helptext">
                                 {{ field.help_text }}
                             </div>
                         {% endif %}
@@ -69,7 +74,7 @@
                 {% endfor %}
 
                 <button type="submit"
-                        class="btn btn-primary w-100 py-2 mt-3">
+                        class="btn btn-primary auth-submit w-100 mt-2">
 
                     회원가입
 
@@ -94,9 +99,10 @@
             </div>
 
         </div>
+</section>
 
-    </div>
+{% endblock %}
 
-</div>
-
+{% block extra_js %}
+<script src="{% static 'js/accounts.js' %}" defer></script>
 {% endblock %}

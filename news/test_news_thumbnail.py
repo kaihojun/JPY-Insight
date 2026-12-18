@@ -60,7 +60,7 @@ class NewsThumbnailTests(SimpleTestCase):
         self.assertIn(static("images/news/monetary-policy.webp"), html)
         self.assertIn('loading="lazy"', html)
         self.assertIn('alt=""', html)
-        self.assertIn("분류별 대표 이미지", html)
+        self.assertNotIn("분류별 대표 이미지", html)
 
     def test_compact_template(self):
         html = render_to_string(

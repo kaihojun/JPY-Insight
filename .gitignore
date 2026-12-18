@@ -36,3 +36,13 @@ htmlcov/
 
 # AI analysis process lock
 .ai-analysis.lock
+
+# Local test results
+/test_result.txt
+
+# Django collected static files
+/staticfiles/
+
+# Demo database
+/db_demo.sqlite3*
+/demo_rates.json

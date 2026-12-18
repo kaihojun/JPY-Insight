@@ -9,3 +9,222 @@
 .ex-page .ex-down {color:#175cd3;}
 .ex-page .ex-chart-wrap {position:relative;height:clamp(240px,36vw,400px);width:100%;}
 .ex-page .ex-chart-wrap[hidden] {display:none;}
+
+/* =========================
+   환율 변환 계산기
+========================= */
+
+.ex-page .ex-converter {
+    padding: 24px;
+}
+
+.ex-converter-inputs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.ex-converter .form-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #475569;
+    margin-bottom: 8px;
+}
+
+.ex-converter .form-select,
+.ex-converter .form-control {
+    min-height: 48px;
+    padding: 10px 14px;
+    font-size: 1rem;
+
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+
+    color: #0f172a;
+    background-color: #f8fafc;
+}
+
+.ex-converter .form-select:focus,
+.ex-converter .form-control:focus {
+    background-color: #ffffff;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.ex-converter .form-control[aria-invalid="true"] {
+    border-color: #dc2626;
+}
+
+/* 환전 방향 화살표 */
+
+.ex-converter-arrow {
+    width: 36px;
+    height: 36px;
+
+    margin: 16px auto;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 50%;
+    background-color: #f1f5f9;
+
+    font-size: 22px;
+    font-weight: 600;
+    color: #2563eb;
+}
+
+/* 예상 환전 금액 카드 */
+
+.ex-converter-result-card {
+    padding: 24px;
+
+    background: linear-gradient(
+        135deg,
+        #eff6ff 0%,
+        #f8faff 100%
+    );
+
+    border: 1px solid #bfdbfe;
+    border-radius: 14px;
+}
+
+.ex-converter-result-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #475569;
+
+    margin-bottom: 8px;
+}
+
+.ex-converter-result-value {
+    display: block;
+
+    font-size: clamp(1.8rem, 3vw, 2.5rem);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+
+    line-height: 1.3;
+    letter-spacing: -0.04em;
+
+    color: #1d4ed8;
+    overflow-wrap: anywhere;
+}
+
+/* 환율 상세 정보 */
+
+.ex-converter-rate-info {
+    margin-top: 16px;
+    padding-top: 14px;
+
+    border-top: 1px solid #bfdbfe;
+
+    color: #334155;
+    font-size: 0.875rem;
+}
+
+.ex-converter-status {
+    color: #475569;
+    font-size: 0.82rem;
+    line-height: 1.5;
+}
+
+.ex-converter-note {
+    font-size: 0.8rem;
+    line-height: 1.6;
+    color: #64748b;
+}
+
+/* 모바일 화면 */
+
+@media (max-width: 576px) {
+
+    .ex-page .ex-converter {
+        padding: 16px;
+    }
+
+    .ex-converter-inputs {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .ex-converter-result-card {
+        padding: 20px;
+    }
+
+    .ex-converter-result-value {
+        font-size: 1.8rem;
+    }
+}
+
+/* 한글 단위 환전 금액 */
+
+.ex-converter-korean {
+    margin-top: 6px;
+
+    font-size: 1.15rem;
+    font-weight: 600;
+
+    color: #475569;
+    overflow-wrap: anywhere;
+}
+
+/* 환전 입력 금액 및 한글 단위 */
+
+.ex-converter-amount-wrap {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+
+    background-color: #f8fafc;
+}
+
+.ex-converter-amount-wrap .form-control {
+    flex: 1;
+    min-width: 0;
+
+    border: none;
+    background-color: transparent;
+
+    box-shadow: none;
+    font-variant-numeric: tabular-nums;
+}
+
+.ex-converter-amount-wrap .form-control:focus {
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+.ex-converter-amount-wrap:focus-within {
+    border-color: #2563eb;
+    background-color: #ffffff;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.ex-converter-amount-wrap:has(input[aria-invalid="true"]) {
+    border-color: #dc2626;
+}
+
+.ex-converter-input-korean {
+    max-width: 50%;
+    padding: 8px 14px;
+
+    font-size: 0.85rem;
+    font-weight: 500;
+
+    color: #64748b;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 576px) {
+    .ex-converter-input-korean {
+        font-size: 0.75rem;
+        padding-right: 10px;
+    }
+}

@@ -1,4 +1,12 @@
 {% extends 'base.html' %}
+{% load static %}
+
+{% block body_class %}auth-page{% endblock %}
+{% block sidebar %}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/accounts.css' %}">
+{% endblock %}
 
 {% block title %}
 로그인 | JPY Insight
@@ -6,15 +14,12 @@
 
 {% block content %}
 
-<div class="row justify-content-center py-5">
+<section class="auth-shell auth-login" aria-labelledby="auth-title">
+        <div class="dashboard-card auth-card">
 
-    <div class="col-12 col-md-8 col-lg-6 col-xl-5">
+            <div class="auth-heading text-center mb-4">
 
-        <div class="dashboard-card p-4">
-
-            <div class="text-center mb-4">
-
-                <h2 class="fw-bold">로그인</h2>
+                <h2 class="fw-bold" id="auth-title">로그인</h2>
 
                 <p class="text-muted">
                     JPY Insight에 오신 것을 환영합니다.
@@ -35,7 +40,7 @@
 
                 {% for field in form %}
 
-                    <div class="mb-3">
+                    <div class="auth-field mb-3">
 
                         <label for="{{ field.id_for_label }}"
                                class="form-label fw-semibold">
@@ -63,7 +68,7 @@
                 {% endif %}
 
                 <button type="submit"
-                        class="btn btn-primary w-100 py-2 mt-3">
+                        class="btn btn-primary auth-submit w-100 mt-2">
 
                     로그인
 
@@ -77,7 +82,7 @@
                 {% csrf_token %}
 
                 <button type="submit"
-                        class="btn btn-outline-primary w-100 py-2">
+                        class="btn btn-outline-primary auth-demo w-100">
 
                     체험 계정으로 시작하기
 
@@ -107,9 +112,10 @@
             </div>
 
         </div>
+</section>
 
-    </div>
+{% endblock %}
 
-</div>
-
+{% block extra_js %}
+<script src="{% static 'js/accounts.js' %}" defer></script>
 {% endblock %}

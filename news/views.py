@@ -14,8 +14,29 @@ from news.briefing_queries import (
     get_today_briefing,
 )
 
+from datetime import date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
 NEWS_PAGE_SIZE = 10
+
+KST = ZoneInfo("Asia/Seoul")
+
+
+def parse_filter_date(value):
+    """뉴스 날짜 필터 입력값 검증."""
+
+    if not value:
+        return None
+
+    parsed = date.fromisoformat(value)
+
+    if parsed.isoformat() != value:
+        raise ValueError("잘못된 날짜 형식")
+
+    if not 1900 <= parsed.year <= 9998:
+        raise ValueError("지원하지 않는 날짜 범위")
+
+    return parsed
 
 
 @never_cache
@@ -58,6 +79,46 @@ def index(request):
     if selected_status not in valid_statuses:
         selected_status = ""
 
+    selected_start_date = request.GET.get(
+        "start_date",
+        ""
+    ).strip()
+
+    selected_end_date = request.GET.get(
+        "end_date",
+        ""
+    ).strip()
+
+    date_filter_error = ""
+
+    start_date = None
+    end_date = None
+
+    try:
+
+        start_date = parse_filter_date(
+            selected_start_date
+        )
+
+        end_date = parse_filter_date(
+            selected_end_date
+        )
+
+        if start_date and end_date:
+
+            if start_date > end_date:
+
+                date_filter_error = (
+                    "시작 날짜는 종료 날짜보다 "
+                    "늦을 수 없습니다."
+                )
+
+    except ValueError:
+
+        date_filter_error = (
+            "올바른 날짜를 입력해 주세요."
+        )
+
     # 전체 뉴스 통계
     statistics = all_news.aggregate(
 
@@ -66,23 +127,33 @@ def index(request):
         completed_count=Count(
             "id",
             filter=Q(
-                analysis_status=(
-                    News.AnalysisStatus.COMPLETED
-                )
+                analysis_status=News.AnalysisStatus.COMPLETED
+            ),
+        ),
+
+        pending_count=Count(
+            "id",
+            filter=Q(
+                analysis_status=News.AnalysisStatus.PENDING
+            ),
+        ),
+
+        failed_count=Count(
+            "id",
+            filter=Q(
+                analysis_status=News.AnalysisStatus.FAILED
             ),
         ),
 
         skipped_count=Count(
             "id",
             filter=Q(
-                analysis_status=(
-                    News.AnalysisStatus.SKIPPED
-                )
+                analysis_status=News.AnalysisStatus.SKIPPED
             ),
         ),
     )
 
-    # 출처별 및 분석 상태별 필터링
+    # 뉴스 필터링
     queryset = all_news
 
     if selected_source:
@@ -96,6 +167,40 @@ def index(request):
         queryset = queryset.filter(
             analysis_status=selected_status
         )
+
+
+    # 날짜 필터링
+    if date_filter_error:
+
+        # 잘못된 날짜 입력 시 전체 뉴스가
+        # 조회되지 않도록 처리
+        queryset = queryset.none()
+
+    else:
+
+        if start_date:
+
+            start_datetime = datetime.combine(
+                start_date,
+                time.min,
+                tzinfo=KST
+            )
+
+            queryset = queryset.filter(
+                published_at__gte=start_datetime
+            )
+
+        if end_date:
+
+            end_datetime = datetime.combine(
+                end_date + timedelta(days=1),
+                time.min,
+                tzinfo=KST
+            )
+
+            queryset = queryset.filter(
+                published_at__lt=end_datetime
+            )
 
     # 페이지네이션
     paginator = Paginator(
@@ -135,6 +240,9 @@ def index(request):
 
         "today_briefing": today_briefing,
         "briefing_load_error": briefing_load_error,
+        "selected_start_date": selected_start_date,
+        "selected_end_date": selected_end_date,
+        "date_filter_error": date_filter_error,
     }
 
     return render(

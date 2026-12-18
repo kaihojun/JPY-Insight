@@ -6,16 +6,21 @@
 {% endblock %}
 
 
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+{% endblock %}
+
 {% block content %}
+<div class="dash-page">
 
 <!-- 페이지 제목 -->
-<div class="mb-4">
+<div class="dash-heading mb-4">
 
     <h2 class="fw-bold mb-2">
         엔화 투자 대시보드
     </h2>
 
-    <p class="text-muted">
+    <p class="text-muted mb-0">
         엔화 환율 및 투자 현황을 확인하세요.
     </p>
 
@@ -36,18 +41,54 @@
                 현재 엔화 환율
             </p>
 
-            <h3 id="currentRate" class="fw-bold mb-2">
+            <div class="dash-rate-head mb-3">
+                <h3 id="currentRate" class="fw-bold mb-0">
 
-                {% if exchange_summary and exchange_summary.rate is not None %}
-                    {{ exchange_summary.rate|floatformat:"2g" }}원
-                {% else %}
-                    -- 원
-                {% endif %}
+                    {% if exchange_summary and exchange_summary.rate is not None %}
+                        {{ exchange_summary.rate|floatformat:"2g" }}원
+                    {% else %}
+                        -- 원
+                    {% endif %}
 
-            </h3>
+                </h3>
+
+                <!-- 환율 최신성 상태 -->
+                <div id="rateStatus"
+                     class="dash-rate-status"
+                     role="status">
+
+                    {% if exchange_summary is None %}
+
+                        <span class="text-danger">
+                            ● 환율 조회 실패
+                        </span>
+
+                    {% elif exchange_summary.status == "FRESH" %}
+
+                        <span class="text-success">
+                            ● 최신 관측 환율
+                        </span>
+
+                    {% elif exchange_summary.status == "STALE" %}
+
+                        <span class="text-warning">
+                            ● 갱신 지연
+                        </span>
+
+                    {% else %}
+
+                        <span class="text-muted">
+                            ● 환율 데이터 없음
+                        </span>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
 
             <!-- 환율 갱신 컨트롤 -->
-            <div class="exchange-refresh-controls mb-3">
+            <div class="exchange-refresh-controls mb-2">
 
                 <button type="button"
                         id="refreshRateButton"
@@ -86,39 +127,6 @@
                 <a href="{% url 'accounts:login' %}">
                     다시 로그인
                 </a>
-
-            </div>
-
-            <!-- 환율 최신성 상태 -->
-            <div id="rateStatus"
-                 class="mb-2"
-                 role="status">
-
-                {% if exchange_summary is None %}
-
-                    <span class="text-danger">
-                        ● 환율 조회 실패
-                    </span>
-
-                {% elif exchange_summary.status == "FRESH" %}
-
-                    <span class="text-success">
-                        ● 최신 관측 환율
-                    </span>
-
-                {% elif exchange_summary.status == "STALE" %}
-
-                    <span class="text-warning">
-                        ● 갱신 지연
-                    </span>
-
-                {% else %}
-
-                    <span class="text-muted">
-                        ● 환율 데이터 없음
-                    </span>
-
-                {% endif %}
 
             </div>
 
@@ -468,36 +476,35 @@
 </div>
 
 
-<!-- 투자 거래 관리 버튼 -->
-<div class="d-flex justify-content-end
-            flex-wrap gap-2 mb-3">
-
-    <a href="{% url 'portfolio:index' %}"
-       class="btn btn-outline-primary">
-
-        전체 거래 내역
-
-    </a>
-
-    {% if not request.user.is_demo %}
-
-        <a href="{% url 'portfolio:create' %}"
-           class="btn btn-primary">
-
-            + 거래 등록
-
-        </a>
-
-    {% endif %}
-
-</div>
+<!-- 최근 AI 경제 브리핑 -->
+{% include "news/briefing.html" with briefing=latest_briefing briefing_heading="최근 AI 경제 브리핑" briefing_error=briefing_load_error compact=True %}
 
 <!-- 최근 투자 기록 -->
-<div class="dashboard-card mb-4">
+<div class="dashboard-card mb-4 dash-transactions">
+    <div class="dash-section-head mb-3">
+        <h5 class="fw-bold mb-0">최근 투자 기록</h5>
+        <div class="dash-transaction-actions d-flex flex-wrap gap-2">
 
-    <h5 class="fw-bold mb-3">
-        최근 투자 기록
-    </h5>
+            <a href="{% url 'portfolio:index' %}"
+               class="btn btn-outline-primary btn-sm">
+
+                전체 거래 내역
+
+            </a>
+
+            {% if not request.user.is_demo %}
+
+                <a href="{% url 'portfolio:create' %}"
+                   class="btn btn-primary btn-sm">
+
+                    + 거래 등록
+
+                </a>
+
+            {% endif %}
+
+        </div>
+    </div>
 
     {% if recent_transactions %}
 
@@ -585,11 +592,10 @@
 
 </div>
 
-<!-- 최근 AI 경제 브리핑 -->
-{% include "news/briefing.html" with briefing=latest_briefing briefing_heading="최근 AI 경제 브리핑" briefing_error=briefing_load_error compact=True %}
-
 <!-- 최근 경제 뉴스 -->
 {% include "news/recent.html" %}
+
+</div>
 
 {% endblock %}
 

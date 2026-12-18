@@ -1,0 +1,570 @@
+/* =========================================
+   경제 뉴스 페이지
+========================================= */
+
+.news-page {
+    min-width: 0;
+}
+
+
+/* =========================================
+   뉴스 통계 카드
+========================================= */
+
+.nw-stats {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.nw-stat-card {
+    min-width: 0;
+    padding: 20px;
+}
+
+.nw-stat-label {
+    margin: 0 0 8px;
+    color: #64748b;
+    font-size: 0.9rem;
+}
+
+.nw-stat-value {
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: #0f172a;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.nw-completed {
+    color: #15803d;
+}
+
+.nw-pending {
+    color: #b45309;
+}
+
+.nw-failed {
+    color: #dc2626;
+}
+
+.nw-skipped {
+    color: #64748b;
+}
+
+
+/* =========================================
+   뉴스 필터
+========================================= */
+
+.nw-filter {
+    display: grid;
+    grid-template-columns:
+        minmax(0, 1fr)
+        minmax(0, 1fr)
+        auto;
+    gap: 12px;
+    align-items: end;
+}
+
+.nw-filter > div {
+    min-width: 0;
+}
+
+.nw-filter .form-label {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #475569;
+    margin-bottom: 7px;
+}
+
+.nw-filter .form-select {
+    min-height: 42px;
+    border-color: #dbe2eb;
+    border-radius: 8px;
+    background-color: #f8fafc;
+}
+
+.nw-filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.nw-filter-actions .btn {
+    min-height: 42px;
+    min-width: 76px;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    white-space: nowrap;
+}
+
+
+/* =========================================
+   뉴스 카드 공통
+========================================= */
+
+.nw-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.nw-card {
+    padding: 20px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.nw-header {
+    display: grid;
+    grid-template-columns: 124px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.nw-header-content {
+    min-width: 0;
+}
+
+.nw-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    color: #64748b;
+    font-size: 0.82rem;
+    margin-bottom: 8px;
+}
+
+.nw-title {
+    font-size: 1.15rem;
+    line-height: 1.5;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 5px;
+}
+
+.nw-date {
+    font-size: 0.8rem;
+    color: #64748b;
+    margin: 0;
+}
+
+
+/* =========================================
+   분석 상태 배지
+========================================= */
+
+.nw-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 9px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.nw-badge-completed {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.nw-badge-pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.nw-badge-failed {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.nw-badge-skipped {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+
+/* =========================================
+   AI 뉴스 요약
+========================================= */
+
+.nw-summary {
+    margin-top: 20px;
+}
+
+.nw-summary h6 {
+    font-size: 0.95rem;
+    color: #0f172a;
+}
+
+.nw-summary p {
+    font-size: 0.94rem;
+    color: #334155;
+    line-height: 1.8;
+    white-space: pre-line;
+}
+
+
+/* =========================================
+   엔화 영향 분석 - 펼치기/접기
+========================================= */
+
+.nw-analysis {
+    margin-top: 16px;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    background: #f8fafc;
+}
+
+.nw-analysis-toggle {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    list-style: none;
+    padding: 13px 15px;
+    cursor: pointer;
+}
+
+.nw-analysis-toggle::-webkit-details-marker {
+    display: none;
+}
+
+.nw-analysis-toggle:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+    border-radius: 9px;
+}
+
+.nw-analysis-heading {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #334155;
+}
+
+.nw-toggle-label {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+    color: #2563eb;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.nw-toggle-arrow {
+    transition: transform 0.15s ease;
+}
+
+.nw-close-label {
+    display: none;
+}
+
+.nw-analysis[open] .nw-open-label {
+    display: none;
+}
+
+.nw-analysis[open] .nw-close-label {
+    display: inline;
+}
+
+.nw-analysis[open] .nw-toggle-arrow {
+    transform: rotate(180deg);
+}
+
+.nw-analysis-body {
+    border-top: 1px solid #e2e8f0;
+    padding: 15px;
+    color: #334155;
+    font-size: 0.9rem;
+    line-height: 1.8;
+    white-space: pre-line;
+}
+
+
+/* =========================================
+   엔화 영향 분류
+========================================= */
+
+.nw-impact {
+    display: inline-flex;
+    padding: 4px 9px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.nw-impact-strong {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.nw-impact-weak {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.nw-impact-neutral {
+    background: #e2e8f0;
+    color: #475569;
+}
+
+.nw-impact-uncertain {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+
+/* =========================================
+   경제 키워드
+========================================= */
+
+.nw-keywords {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 14px;
+}
+
+.nw-keyword {
+    padding: 4px 10px;
+    border: 1px solid #dbeafe;
+    border-radius: 20px;
+    background: #eff6ff;
+    color: #475c86;
+    font-size: 0.78rem;
+}
+
+
+/* =========================================
+   분석 미완료 뉴스
+========================================= */
+
+.nw-card-compact {
+    padding: 16px 20px;
+}
+
+.nw-card-compact .nw-header {
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 14px;
+    align-items: center;
+}
+
+.nw-card-compact .nw-title {
+    font-size: 1rem;
+}
+
+.nw-card-compact .news-thumb-caption {
+    font-size: 0.65rem;
+}
+
+.nw-status-note {
+    color: #64748b;
+    font-size: 0.82rem;
+    margin-top: 12px;
+    line-height: 1.6;
+}
+
+
+/* =========================================
+   뉴스 원문 링크
+========================================= */
+
+.nw-footer {
+    display: flex;
+    justify-content: flex-end;
+    border-top: 1px solid #eef2f7;
+    margin-top: 16px;
+    padding-top: 12px;
+}
+
+.nw-card-compact .nw-footer {
+    margin-top: 10px;
+    padding-top: 8px;
+}
+
+.nw-source-link {
+    color: #2563eb;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.nw-source-link:hover {
+    color: #1d4ed8;
+    text-decoration: underline;
+}
+
+
+/* =========================================
+   반응형
+========================================= */
+
+@media (max-width: 1200px) {
+
+    .nw-stats {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+}
+
+@media (max-width: 768px) {
+
+    .nw-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .nw-filter {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .nw-filter-actions {
+        grid-column: 1 / -1;
+        justify-content: flex-end;
+    }
+
+    .nw-header {
+        grid-template-columns: 100px minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .nw-card {
+        padding: 16px;
+    }
+
+}
+
+@media (max-width: 480px) {
+
+    .nw-stat-card {
+        padding: 14px;
+    }
+
+    .nw-stat-value {
+        font-size: 1.4rem;
+    }
+
+    .nw-filter {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .nw-filter-actions .btn {
+        flex: 1;
+    }
+
+    .nw-header,
+    .nw-card-compact .nw-header {
+        grid-template-columns: 76px minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .nw-title {
+        font-size: 1rem;
+    }
+
+    .nw-analysis-toggle {
+        padding: 12px;
+    }
+
+}
+
+/* =========================================
+   뉴스 날짜 범위 필터
+========================================= */
+
+.nw-filter {
+    display: grid;
+    grid-template-columns:
+        minmax(0, 1fr)
+        minmax(0, 1fr)
+        minmax(0, 0.85fr)
+        minmax(0, 0.85fr)
+        auto;
+    gap: 12px;
+    align-items: end;
+}
+
+.nw-filter .form-control {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    border: 1px solid #dbe2eb;
+    border-radius: 8px;
+    background: #f8fafc;
+    color: #334155;
+}
+
+.nw-filter .form-control:focus,
+.nw-filter .form-select:focus {
+    border-color: #2563eb;
+    background-color: #ffffff;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+}
+
+.nw-filter input[type="date"] {
+    font-size: 0.9rem;
+}
+
+.nw-filter input[type="date"]::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+}
+
+
+/* 태블릿 */
+@media (max-width: 1200px) {
+
+    .nw-filter {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .nw-filter-actions {
+        grid-column: 1 / -1;
+        justify-content: flex-end;
+    }
+
+}
+
+
+/* 모바일 */
+@media (max-width: 480px) {
+
+    .nw-filter {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .nw-filter-actions .btn {
+        flex: 1;
+    }
+
+}
+
+/* 뉴스 조회 결과 강조 */
+.nw-result-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border: 1px solid #dbeafe;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: #475569;
+    font-size: 0.9rem;
+    white-space: nowrap;
+}
+
+.nw-result-count strong {
+    color: #2563eb;
+    font-size: 1.2rem;
+    font-weight: 700;
+}

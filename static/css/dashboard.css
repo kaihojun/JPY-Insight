@@ -1,0 +1,215 @@
+/* JPY Insight — dashboard only. Keep shared style.css unchanged. */
+
+.dash-page {
+    min-width: 0;
+}
+
+.dash-page .dash-heading h2 {
+    letter-spacing: -.02em;
+}
+
+.dash-page .dashboard-card {
+    padding: 18px 20px;
+    min-width: 0;
+}
+
+.dash-page #exchangeSummary {
+    --bs-gutter-x: 1rem;
+    --bs-gutter-y: 1rem;
+}
+
+.dash-page #exchangeSummary .dashboard-card {
+    padding: 18px 20px;
+}
+
+.dash-page #exchangeSummary .dash-rate-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+}
+
+.dash-page #currentRate,
+.dash-page #changePercent {
+    font-size: clamp(1.65rem, 2.1vw, 2rem);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.dash-page .dash-rate-status {
+    font-size: .82rem;
+    line-height: 1.5;
+}
+
+.dash-page #exchangeSummary .exchange-rate-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 14px;
+    row-gap: 3px;
+    padding-top: 10px;
+    margin-top: 10px;
+    border-top: 1px solid #e2e8f0;
+    font-size: .8rem;
+    line-height: 1.5;
+}
+
+.dash-page #exchangeSummary .exchange-rate-meta > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.dash-page #exchangeSummary .comparison-description,
+.dash-page #comparisonNotice {
+    grid-column: 1 / -1;
+}
+
+.dash-page #comparisonNotice:empty,
+.dash-page #rateAge:empty {
+    display: none;
+}
+
+.dash-page #lastRefreshedAt,
+.dash-page #autoRefreshStatus {
+    font-size: .78rem;
+    overflow-wrap: anywhere;
+}
+
+.dash-page #portfolioSummary .row {
+    --bs-gutter-x: .875rem;
+    --bs-gutter-y: .875rem;
+}
+
+.dash-page #portfolioSummary .dashboard-card {
+    padding: 14px 17px;
+}
+
+.dash-page #portfolioSummary .dashboard-card > p {
+    font-size: .85rem;
+    margin-bottom: .45rem !important;
+}
+
+.dash-page #portfolioSummary [data-portfolio-field] {
+    font-size: clamp(1.05rem, 1.65vw, 1.4rem);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.35;
+}
+
+.dash-page #portfolioSummary [data-portfolio-field].rate-flat {
+    color: #0f172a;
+}
+
+.dash-page #portfolioSummary [data-portfolio-field="total_profit"],
+.dash-page #portfolioSummary [data-portfolio-field="unrealized_return_rate"] {
+    font-weight: 700;
+}
+
+/* Keep chart controls, data loading, and fixed canvas height. */
+.dash-page #exchangeHistory .history-period-buttons {
+    margin-bottom: 14px;
+}
+
+.dash-page #exchangeHistory .exchange-chart-container {
+    height: 300px;
+}
+
+.dash-page #exchangeHistory hr {
+    margin: 14px 0;
+    border-color: #cbd5e1;
+}
+
+.dash-page #exchangeHistory h5[id] {
+    font-variant-numeric: tabular-nums;
+}
+
+.dash-page .dash-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+}
+
+.dash-page .dash-transactions table {
+    min-width: 510px;
+    font-variant-numeric: tabular-nums;
+}
+
+.dash-page .dash-transactions th,
+.dash-page .dash-transactions td {
+    padding: .6rem .5rem;
+    white-space: nowrap;
+}
+
+.dash-page .dash-transactions th {
+    color: #475569;
+    font-size: .85rem;
+}
+
+.dash-page .dash-transactions th:nth-child(n+3),
+.dash-page .dash-transactions td:nth-child(n+3) {
+    text-align: right;
+}
+
+.dash-page .briefing-card {
+    min-width: 0;
+}
+
+.dash-page .briefing-header {
+    margin-bottom: 12px;
+}
+
+.dash-page .briefing-stat {
+    padding: 10px 8px;
+}
+
+.dash-page .briefing-summary {
+    line-height: 1.65;
+}
+
+.dash-page .briefing-footer {
+    margin-top: 14px;
+    padding-bottom: 0;
+}
+
+@media (max-width: 991.98px) {
+    .dash-page #exchangeSummary .exchange-rate-meta {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* On narrow phones the shared sidebar becomes horizontal. */
+@media (max-width: 575.98px) {
+    .dash-page .dashboard-card,
+    .dash-page #exchangeSummary .dashboard-card {
+        padding: 15px;
+    }
+
+    .dash-page #exchangeHistory .exchange-chart-container {
+        height: 250px;
+    }
+
+    .dash-page #portfolioSummary .row > [class*="col-"] {
+        flex: 0 0 auto;
+        width: 50%;
+        min-width: 0;
+    }
+
+    .dash-page #portfolioSummary .dashboard-card {
+        padding: 12px;
+    }
+
+    .dash-page .dash-transaction-actions {
+        width: 100%;
+    }
+
+    .dash-page .dash-transaction-actions .btn {
+        flex: 1 1 auto;
+    }
+}
+
+@media (max-width: 360px) {
+    .dash-page #portfolioSummary .row > [class*="col-"] {
+        width: 100%;
+    }
+}

@@ -2,7 +2,9 @@ from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
+from django.test import override_settings
 
+@override_settings(ROOT_URLCONF="forecast.test_urlconf")
 class EvaluationPageTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(username='evaluation_page_test', password='test-password-123')

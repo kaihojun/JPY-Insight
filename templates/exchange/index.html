@@ -45,16 +45,109 @@
       <p id="ex-summary-note" class="small text-muted mb-0 mt-3"></p>
     </div>
   </section>
-  <section class="ex-card mt-4" aria-labelledby="ex-converter-title">
-    <h2 id="ex-converter-title" class="h5 mb-3">환율 변환 계산기</h2>
-    <div class="row g-3 align-items-end">
-      <div class="col-md-4"><label for="ex-convert-direction" class="form-label">변환 방향</label><select id="ex-convert-direction" class="form-select"><option value="krw">원화 → 엔화</option><option value="jpy">엔화 → 원화</option></select></div>
-      <div class="col-md-4"><label for="ex-convert-amount" id="ex-convert-label" class="form-label">원화 금액 (KRW)</label><input id="ex-convert-amount" class="form-control" type="number" min="0" max="1000000000000" step="any" value="1000000" inputmode="decimal"></div>
-      <div class="col-md-4"><p class="text-muted small mb-1">예상 환전 금액</p><output id="ex-convert-result" class="fs-4 fw-bold" aria-live="polite">—</output></div>
-    </div>
-    <p id="ex-convert-rate" class="small text-muted mt-3 mb-1">적용 환율: —</p>
-    <p id="ex-convert-status" class="small text-muted mb-1" role="status">시장 환율을 기다리는 중입니다.</p>
-    <p class="small text-muted mb-0">참고용 계산이며 환전 수수료 및 은행별 환율 차이는 반영하지 않습니다.</p>
+  <!-- 환율 변환 계산기 -->
+  <section class="ex-card ex-converter mt-4"
+          aria-labelledby="ex-converter-title">
+
+      <h2 id="ex-converter-title" class="h5 fw-bold mb-4">
+          환율 변환 계산기
+      </h2>
+
+      <!-- 환전 정보 입력 -->
+      <div class="ex-converter-inputs">
+
+          <!-- 변환 방향 -->
+          <div>
+              <label for="ex-convert-direction"
+                    class="form-label">
+                  변환 방향
+              </label>
+
+              <select id="ex-convert-direction"
+                      class="form-select">
+
+                  <option value="krw">원화 → 엔화</option>
+                  <option value="jpy">엔화 → 원화</option>
+
+              </select>
+          </div>
+
+          <!-- 환전 금액 -->
+          <div>
+              <label for="ex-convert-amount"
+                    id="ex-convert-label"
+                    class="form-label">
+                  원화 금액 (KRW)
+              </label>
+
+              <div class="ex-converter-amount-wrap">
+
+                  <input id="ex-convert-amount"
+                        class="form-control"
+                        type="text"
+                        value="1,000,000"
+                        inputmode="numeric"
+                        autocomplete="off"
+                        aria-describedby="ex-convert-input-korean">
+
+                  <span id="ex-convert-input-korean"
+                        class="ex-converter-input-korean">
+                      100만원
+                  </span>
+
+              </div>
+          </div>
+
+      </div>
+
+      <!-- 환전 방향 표시 -->
+      <div class="ex-converter-arrow"
+          aria-hidden="true">
+          ↓
+      </div>
+
+      <!-- 예상 환전 결과 -->
+      <div class="ex-converter-result-card">
+
+          <p class="ex-converter-result-label">
+              예상 환전 금액
+          </p>
+
+          <output id="ex-convert-result"
+                  class="ex-converter-result-value"
+                  for="ex-convert-direction ex-convert-amount"
+                  aria-live="polite">
+              —
+          </output>
+
+          <!-- 한글 단위 환전 금액 -->
+          <p id="ex-convert-korean"
+            class="ex-converter-korean mb-0">
+              —
+          </p>
+
+          <div class="ex-converter-rate-info">
+
+              <p id="ex-convert-rate" class="mb-1">
+                  적용 환율: —
+              </p>
+
+              <p id="ex-convert-status"
+                class="ex-converter-status mb-0"
+                role="status">
+                  시장 환율을 기다리는 중입니다.
+              </p>
+
+          </div>
+
+      </div>
+
+      <!-- 안내 문구 -->
+      <p class="ex-converter-note mb-0 mt-3">
+          참고용 계산이며 환전 수수료 및 은행별 환율 차이는
+          반영하지 않습니다.
+      </p>
+
   </section>
   <section class="ex-card mt-4" aria-labelledby="ex-table-title">
     <h2 id="ex-table-title" class="h5 mb-3">환율 상세 내역</h2>

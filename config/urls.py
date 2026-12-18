@@ -11,6 +11,8 @@ urlpatterns = [
     path('analytics/', include('analytics.urls')),
     path('alerts/', include('alerts.urls')),
     path('', include('dashboard.urls')),
-    path("forecast/api/", include("forecast.api_urls")),
-    path("forecast/", include("forecast.page_urls")),
+
+    # 환율 예측 기능 임시 비활성화
+    # path("forecast/api/", include("forecast.api_urls")),
+    # path("forecast/", include("forecast.page_urls")),
 ]
