@@ -76,6 +76,8 @@ class NewsCommandTests(SimpleTestCase):
             "BOJ",
             "FED_MONETARY",
             "FED_SPEECHES",
+            "BOK_MONETARY",
+            "BOK_FOREIGN_EXCHANGE",
         ]
 
         mock_collect.return_value = make_summary(
@@ -203,7 +205,7 @@ class NewsCommandTests(SimpleTestCase):
             call_command(
                 "collect_news",
                 "--source",
-                "BOK_MONETARY",
+                "BLS_CPI",
                 stdout=StringIO(),
                 no_color=True,
             )

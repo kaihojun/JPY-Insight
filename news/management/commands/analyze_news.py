@@ -15,6 +15,7 @@ from news.briefing_services import (
 
 from news.constants import (
     AI_NEWS_BATCH_LIMIT,
+    NEWS_LOOKBACK_DAYS,
 )
 
 
@@ -43,7 +44,7 @@ class Command(BaseCommand):
             default=None,
             help=(
                 "브리핑 기준 날짜(YYYY-MM-DD). "
-                "미지정 시 최근 7일 뉴스 분석"
+                f"미지정 시 최근 {NEWS_LOOKBACK_DAYS}일 뉴스 분석"
             ),
         )
 

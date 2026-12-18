@@ -26,6 +26,7 @@ from news.constants import (
     AI_NEWS_BATCH_LIMIT,
     AI_NEWS_SCAN_LIMIT,
     AI_ANALYSIS_LOCK_FILENAME,
+    AI_ANALYSIS_SOURCE_POLICY,
 )
 
 from news.exceptions import (
@@ -40,6 +41,10 @@ from news.exceptions import (
     AIBudgetExceededError,
 )
 
+from news.analysis_validation import (
+    validate_analysis_article_text,
+)
+
 from news.models import News
 
 from news.prompts import (
@@ -47,6 +52,19 @@ from news.prompts import (
     build_news_analysis_prompt,
 )
 
+from news.analysis_policy import (
+    is_article_analysis_allowed,
+    validate_article_analysis_policy,
+)
+
+from news.article_deduplication import (
+    DUPLICATE_ARTICLE_NOTE,
+    find_duplicate_article,
+)
+
+from news.article_facts import (
+    prepare_analysis_input,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +72,7 @@ logger = logging.getLogger(__name__)
 # ==================================================
 # 분석 대상 조회
 # ==================================================
+
 
 def get_analysis_candidates(
     *,
@@ -63,7 +82,7 @@ def get_analysis_candidates(
     period_end=None,
 ):
     """
-    최근 7일 이내의 미분석 뉴스를 조회한다.
+    최근 수집 기간 내의 미분석 뉴스를 조회한다.
 
     분석 기간이 지정되면 해당 기간에 포함되는
     뉴스만 대상으로 한다.
@@ -95,9 +114,14 @@ def get_analysis_candidates(
             News.AnalysisStatus.FAILED
         )
 
+    # 분석 정책에 등록된 기관 조회
+    supported_sources = tuple(
+        AI_ANALYSIS_SOURCE_POLICY.keys()
+    )
+
     queryset = News.objects.filter(
 
-        source="Federal Reserve",
+        source__in=supported_sources,
 
         analysis_status__in=statuses,
 
@@ -135,9 +159,37 @@ def get_analysis_candidates(
             published_at__lt=period_end,
         )
 
-    return queryset.order_by(
+    # 이미 동일 원문으로 제외된 뉴스는 재처리하지 않는다.
+    queryset = queryset.exclude(
+        analysis_status=News.AnalysisStatus.SKIPPED,
+        analysis_note=DUPLICATE_ARTICLE_NOTE,
+    )
+
+    queryset = queryset.order_by(
         "-published_at",
         "-id",
+    )
+
+    # 실제 이용 정책에 부합하는 뉴스 ID만 선별
+    approved_ids = []
+
+    for news_id, source, source_url in (
+        queryset.values_list(
+            "id",
+            "source",
+            "source_url",
+        ).iterator()
+    ):
+
+        if is_article_analysis_allowed(
+            source,
+            source_url,
+        ):
+
+            approved_ids.append(news_id)
+
+    return queryset.filter(
+        id__in=approved_ids
     )
 
 
@@ -343,10 +395,53 @@ def _run_analysis_batch(
 
         try:
 
+            # 원문 다운로드 전 AI 이용 정책 재검증
+
+            validate_article_analysis_policy(
+                news.source,
+                news.source_url,
+            )
+
             article_text = fetch_article_text(
                 news.source,
                 news.source_url,
             )
+
+            validate_analysis_article_text(article_text)
+
+            # 기관별 분석용 입력 구성
+            article_text = prepare_analysis_input(
+                news.source,
+                article_text,
+            )
+
+            # 동일 분석 입력의 분석 완료 여부 확인
+            duplicate_news_id = find_duplicate_article(
+                news_id=news.id,
+                source=news.source,
+                article_text=article_text,
+            )
+
+            if duplicate_news_id is not None:
+
+                update_analysis_state(
+                    news.id,
+                    status=News.AnalysisStatus.SKIPPED,
+                    note=DUPLICATE_ARTICLE_NOTE,
+                    analysis_allowed=False,
+                    source_excerpt="",
+                )
+
+                summary["skipped_count"] += 1
+
+                logger.info(
+                    "동일 원문 AI 분석 제외: "
+                    "news_id=%s duplicate_news_id=%s",
+                    news.id,
+                    duplicate_news_id,
+                )
+
+                continue
 
             prompt = build_news_analysis_prompt(
                 title=news.title,
@@ -354,6 +449,7 @@ def _run_analysis_batch(
                 source_excerpt=article_text,
                 published_at=news.published_at,
             )
+
 
         except (AIArticlePolicyError, ValueError):
 

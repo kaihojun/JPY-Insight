@@ -293,7 +293,7 @@ class NewsServiceTests(TestCase):
                     "https://example.com/news/3"
                 ),
                 published_raw=(
-                    TEST_NOW - timedelta(days=8)
+                    TEST_NOW - timedelta(days=31)
                 ).isoformat(),
             ),
 

@@ -1,3 +1,4 @@
+from datetime import timedelta
 from zoneinfo import ZoneInfo
 
 from apscheduler.executors.pool import ThreadPoolExecutor
@@ -50,7 +51,31 @@ class Command(BaseCommand):
                 "활성화된 뉴스 제공처가 없습니다."
             )
 
-        # 스케줄러 생성
+        # ==================================================
+        # 1. 스케줄러 시작 시간 및 당일 브리핑 실행 여부
+        # ==================================================
+
+        startup_now = timezone.now()
+
+        local_startup = timezone.localtime(
+            startup_now,
+            ZoneInfo(settings.TIME_ZONE),
+        )
+
+        catch_up = (
+            local_startup.time() >= BRIEFING_CUTOFF_TIME
+        )
+
+        daily_job_options = (
+            {"next_run_time": startup_now}
+            if catch_up
+            else {}
+        )
+
+        # ==================================================
+        # 2. 스케줄러 생성
+        # ==================================================
+
         scheduler = BlockingScheduler(
 
             timezone=ZoneInfo(
@@ -76,8 +101,12 @@ class Command(BaseCommand):
             },
         )
 
-        # 매일 오전 9시 AI 분석 및 브리핑
+        # ==================================================
+        # 3. 일별 AI 뉴스 분석 및 브리핑 작업 등록
+        # ==================================================
+
         scheduler.add_job(
+
             run_daily_ai_job,
 
             trigger="cron",
@@ -99,9 +128,14 @@ class Command(BaseCommand):
             ),
 
             replace_existing=True,
+
+            **daily_job_options,
         )
 
-        # 경제 뉴스 수집 작업 등록
+        # ==================================================
+        # 4. 경제 뉴스 자동 수집 작업 등록
+        # ==================================================
+
         scheduler.add_job(
 
             run_news_collection,
@@ -116,12 +150,23 @@ class Command(BaseCommand):
 
             name="경제 뉴스 자동 수집",
 
-            next_run_time=timezone.now(),
+            # 당일 브리핑 작업에서 먼저 수집하는 경우
+            # 중복 수집을 방지한다.
+            next_run_time=(
+                startup_now + timedelta(
+                    minutes=NEWS_COLLECTION_INTERVAL_MINUTES
+                )
+                if catch_up
+                else startup_now
+            ),
 
             replace_existing=True,
         )
 
-        # 실행 정보 출력
+        # ==================================================
+        # 5. 실행 정보 출력
+        # ==================================================
+
         self.stdout.write("=" * 60)
 
         self.stdout.write(
@@ -164,6 +209,27 @@ class Command(BaseCommand):
         self.stdout.write(
             "실행 순서: 뉴스 수집 → AI 분석 → 브리핑 생성"
         )
+
+        if catch_up:
+
+            self.stdout.write(
+                self.style.SUCCESS(
+                    "브리핑 기준 시간이 지나 "
+                    "당일 AI 작업을 즉시 실행합니다."
+                )
+            )
+
+        else:
+
+            self.stdout.write(
+                "오전 9시에 당일 AI 작업을 실행합니다."
+            )
+
+        self.stdout.write("=" * 60)
+
+        # ==================================================
+        # 6. 스케줄러 실행 및 종료 처리
+        # ==================================================
 
         try:
 

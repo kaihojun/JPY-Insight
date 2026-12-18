@@ -1,3 +1,5 @@
+import os
+
 # HTTP 요청 설정
 NEWS_REQUEST_TIMEOUT = 15
 NEWS_CONNECT_TIMEOUT = 5
@@ -11,13 +13,16 @@ NEWS_USER_AGENT = "JPY-Insight/1.0 (Educational Project)"
 NEWS_COLLECTION_INTERVAL_MINUTES = 30
 
 # 뉴스 수집 대상 기간
-NEWS_LOOKBACK_DAYS = 7
+NEWS_LOOKBACK_DAYS = 30
 
 # 일별 브리핑 분석 대상 기간
 BRIEFING_LOOKBACK_HOURS = 24
 
 
+# ==================================================
 # 뉴스 제공처 설정
+# ==================================================
+
 NEWS_SOURCES = {
     "BOJ": {
         "name": "Bank of Japan",
@@ -70,6 +75,7 @@ NEWS_SOURCES = {
         "analysis_candidate": True,
     },
 
+    # 한국은행 통화정책 RSS 활성화
     "BOK_MONETARY": {
         "name": "Bank of Korea",
         "url": (
@@ -77,11 +83,12 @@ NEWS_SOURCES = {
             "P0000559/news.rss?menuNo=200690"
         ),
         "language": "ko",
-        "enabled": False,
+        "enabled": True,
         "collect_excerpt": False,
         "analysis_candidate": False,
     },
 
+    # 한국은행 금융외환시장 RSS 활성화
     "BOK_FOREIGN_EXCHANGE": {
         "name": "Bank of Korea",
         "url": (
@@ -89,13 +96,17 @@ NEWS_SOURCES = {
             "B0000348/news.rss?menuNo=201109"
         ),
         "language": "ko",
-        "enabled": False,
+        "enabled": True,
         "collect_excerpt": False,
         "analysis_candidate": False,
     },
 }
 
+
+# ==================================================
 # 엔화 및 경제 관련 키워드
+# ==================================================
+
 ECONOMIC_KEYWORDS = {
     "foreign_exchange": (
         "yen",
@@ -130,15 +141,28 @@ ECONOMIC_KEYWORDS = {
         "quantitative easing",
         "quantitative tightening",
         "discount rate",
+
+        # 통화정책 관련 추가 키워드
+        "monetary policy meeting",
+        "outlook report",
+        "policy board",
+        "summary of opinions",
+        "money market operations",
+
         "통화정책",
         "기준금리",
         "금리 인상",
         "금리 인하",
         "금융통화위원회",
+        "금융통화위원회 의사록",
+        "통화정책방향",
+
         "金融政策",
         "政策金利",
         "利上げ",
         "利下げ",
+        "金融政策決定会合",
+        "主な意見",
     ),
 
     "inflation": (
@@ -167,14 +191,27 @@ ECONOMIC_KEYWORDS = {
         "tankan",
         "recession",
         "gross domestic product",
+
+        # 경제성장 및 경기 동향 추가 키워드
+        "business conditions",
+        "business sentiment",
+        "industrial production",
+        "economic assessment",
+        "economic projections",
+
         "경제성장",
         "경제 전망",
         "경기 전망",
         "경기 침체",
         "경제 동향",
+        "기업경기",
+        "경제전망",
+        "경기동향",
+
         "国内総生産",
         "景気",
         "短観",
+        "景気判断",
     ),
 
     "employment": (
@@ -204,14 +241,25 @@ ECONOMIC_KEYWORDS = {
         "financial markets",
         "safe haven",
         "market operations",
+
+        # 금융시장 관련 추가 키워드
+        "financial system",
+        "financial conditions",
+        "financial and foreign exchange",
+
         "국채",
         "채권금리",
         "금융시장",
         "금융안정",
         "안전자산",
+        "금융외환시장",
+        "금융·외환시장",
+        "금융시장 동향",
+
         "国債",
         "金融市場",
         "金融安定",
+        "金融システム",
     ),
 }
 
@@ -246,6 +294,11 @@ ECONOMIC_FEED_SOURCES = {
     "BOK_FOREIGN_EXCHANGE",
 }
 
+
+# ==================================================
+# 뉴스 데이터 정규화 설정
+# ==================================================
+
 # News 모델 필드 최대 길이
 NEWS_TITLE_MAX_LENGTH = 300
 NEWS_SOURCE_MAX_LENGTH = 150
@@ -267,7 +320,11 @@ TRACKING_QUERY_PARAMETERS = {
     "mc_eid",
 }
 
+
+# ==================================================
 # 뉴스 자동 수집 스케줄러 설정
+# ==================================================
+
 NEWS_SCHEDULER_JOB_ID = "collect_news"
 
 NEWS_SCHEDULER_MAX_INSTANCES = 1
@@ -275,6 +332,7 @@ NEWS_SCHEDULER_MAX_INSTANCES = 1
 NEWS_SCHEDULER_WORKERS = 1
 
 NEWS_SCHEDULER_MISFIRE_GRACE_TIME = 300
+
 
 # ==================================================
 # Gemini AI 분석 설정
@@ -290,7 +348,10 @@ AI_TEMPERATURE = 0.2
 
 AI_MAX_OUTPUT_TOKENS = 4096
 
-AI_MAX_INPUT_CHARS = 60_000
+AI_MAX_INPUT_CHARS = 100_000
+
+# PDF 분석용 최대 원문 길이
+AI_PDF_MAX_CHARS = 80_000
 
 
 # 재시도 가능한 HTTP 상태 코드
@@ -300,6 +361,7 @@ AI_RETRYABLE_STATUS_CODES = frozenset({
     503,
     504,
 })
+
 
 # ==================================================
 # AI 뉴스 분석 Service 설정
@@ -331,9 +393,67 @@ FED_APPROVED_SPEECH_URLS = frozenset({
 })
 
 # ==================================================
+# 기관별 AI 원문 분석 이용 정책
+# ==================================================
+
+AI_ANALYSIS_SOURCE_POLICY = {
+    "Federal Reserve": True,
+    "Bank of Japan": (
+        os.getenv("BOJ_AI_ENABLED", "false").lower() == "true"
+    ),
+    "Bank of Korea": (
+        os.getenv("BOK_AI_ENABLED", "false").lower() == "true"
+    ),
+}
+
+
+# 개별적으로 AI 이용 범위를 확인한 일본은행 자료
+BOJ_APPROVED_ARTICLE_URLS = frozenset()
+
+
+# 개별적으로 AI 이용 범위를 확인한 한국은행 자료
+BOK_APPROVED_ARTICLE_URLS = frozenset()
+
+
+# ==================================================
 # 일별 AI 경제 브리핑 스케줄러 설정
 # ==================================================
 
 AI_DAILY_SCHEDULER_JOB_ID = "daily_ai_briefing"
 
 AI_DAILY_MISFIRE_GRACE_TIME = 3600
+
+
+# ==================================================
+# PDF 경제자료 처리 설정
+# ==================================================
+
+# 최대 PDF 다운로드 크기: 10MB
+AI_PDF_MAX_RESPONSE_SIZE = 10 * 1024 * 1024
+
+# 일반 PDF 처리 기준 페이지 수
+AI_PDF_STANDARD_PAGES = 30
+
+# 최대 PDF 분석 페이지 수
+AI_PDF_MAX_PAGES = 100
+
+# HTML 페이지 내 최대 PDF 처리 개수
+AI_PDF_MAX_ATTACHMENTS = 2
+
+# 지원하는 PDF Content-Type
+AI_PDF_CONTENT_TYPES = frozenset({
+    "application/pdf",
+    "application/octet-stream",
+})
+
+# 공식 PDF 다운로드 최대 Redirect 횟수
+AI_DOCUMENT_MAX_REDIRECTS = 3
+
+# Redirect 허용 HTTP 상태 코드
+AI_DOCUMENT_REDIRECT_STATUS_CODES = frozenset({
+    301,
+    302,
+    303,
+    307,
+    308,
+})

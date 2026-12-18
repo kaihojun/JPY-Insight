@@ -367,6 +367,57 @@ def get_initial_analysis_state(
     }
 
 
+def normalize_boj_url(url: str) -> str:
+    """일본은행 공식 HTTP URL을 HTTPS로 정규화한다."""
+
+    if not isinstance(url, str):
+        return url
+
+    url = url.strip()
+
+    if not url:
+        return url
+
+    # 비정상 URL은 기존 검증 정책에 맡긴다.
+    if "\\" in url or any(
+        character.isspace()
+        or ord(character) < 32
+        or ord(character) == 127
+        for character in url
+    ):
+        return url
+
+    try:
+
+        parsed = urlsplit(url)
+
+        # 일본은행 공식 도메인만 허용
+        if parsed.netloc.lower() not in {
+            "www.boj.or.jp",
+            "boj.or.jp",
+        }:
+
+            return url
+
+        # HTTP인 경우에만 HTTPS로 변환
+        if parsed.scheme.lower() != "http":
+
+            return url
+
+        return urlunsplit((
+            "https",
+            parsed.netloc,
+            parsed.path,
+            parsed.query,
+            parsed.fragment,
+        ))
+
+    except ValueError:
+
+        return url
+
+
+
 def normalize_news_item(
     item,
     *,
@@ -428,6 +479,13 @@ def normalize_news_item(
     source_url = normalize_url(
         item.get("source_url", "")
     )
+
+    # 일본은행 공식 HTTP URL을 HTTPS로 정규화
+    if source_name == "Bank of Japan":
+
+        source_url = normalize_boj_url(
+            source_url
+        )
 
     source_excerpt = ""
 

@@ -6,6 +6,7 @@ from news.article_client import (
     validate_article_url,
     request_article_html,
     extract_article_text,
+    fetch_article_text
 )
 
 from news.exceptions import (
@@ -289,3 +290,201 @@ class ArticleClientTests(SimpleTestCase):
             )
 
         mock_get.assert_not_called()
+
+
+class ArticleClientRoutingTests(SimpleTestCase):
+
+    FED_SOURCE = "Federal Reserve"
+    BOJ_SOURCE = "Bank of Japan"
+    BOK_SOURCE = "Bank of Korea"
+
+    FED_URL = (
+        "https://www.federalreserve.gov"
+        "/newsevents/pressreleases/"
+        "monetary20261216a.htm"
+    )
+
+    BOJ_URL = (
+        "https://www.boj.or.jp"
+        "/en/statistics/tk/tankan12a.htm"
+    )
+
+    BOK_URL = (
+        "https://www.bok.or.kr"
+        "/portal/bbs/B0000348/view.do"
+        "?nttId=11067911&menuNo=201109"
+    )
+
+    ARTICLE_TEXT = (
+        "Economic and financial market report. "
+    ) * 20
+
+    # ==============================================
+    # 1. 미국 연준 원문 처리 연결
+    # ==============================================
+
+    @patch("news.article_client.fetch_fed_article_text")
+    def test_fed_article_routing(self, mock_fetch):
+
+        mock_fetch.return_value = self.ARTICLE_TEXT
+
+        result = fetch_article_text(
+            self.FED_SOURCE,
+            self.FED_URL,
+        )
+
+        self.assertEqual(
+            result,
+            self.ARTICLE_TEXT,
+        )
+
+        mock_fetch.assert_called_once_with(
+            self.FED_SOURCE,
+            self.FED_URL,
+        )
+
+    # ==============================================
+    # 2. 일본은행 원문 처리 연결
+    # ==============================================
+
+    @patch("news.article_client.fetch_boj_article_text")
+    def test_boj_article_routing(self, mock_fetch):
+
+        mock_fetch.return_value = self.ARTICLE_TEXT
+
+        result = fetch_article_text(
+            self.BOJ_SOURCE,
+            self.BOJ_URL,
+        )
+
+        self.assertEqual(
+            result,
+            self.ARTICLE_TEXT,
+        )
+
+        mock_fetch.assert_called_once_with(
+            self.BOJ_URL,
+        )
+
+    # ==============================================
+    # 3. 한국은행 원문 처리 연결
+    # ==============================================
+
+    @patch("news.article_client.fetch_bok_article_text")
+    def test_bok_article_routing(self, mock_fetch):
+
+        mock_fetch.return_value = self.ARTICLE_TEXT
+
+        result = fetch_article_text(
+            self.BOK_SOURCE,
+            self.BOK_URL,
+        )
+
+        self.assertEqual(
+            result,
+            self.ARTICLE_TEXT,
+        )
+
+        mock_fetch.assert_called_once_with(
+            self.BOK_URL,
+        )
+
+    # ==============================================
+    # 4. 지원하지 않는 기관 차단
+    # ==============================================
+
+    def test_unsupported_source(self):
+
+        with self.assertRaises(
+            AIArticlePolicyError
+        ):
+
+            fetch_article_text(
+                "Unknown Source",
+                "https://example.com/report.pdf",
+            )
+
+    # ==============================================
+    # 5. 빈 기관 정보 차단
+    # ==============================================
+
+    def test_empty_source(self):
+
+        with self.assertRaises(
+            AIArticlePolicyError
+        ):
+
+            fetch_article_text(
+                "",
+                self.BOJ_URL,
+            )
+
+    # ==============================================
+    # 6. 일본은행 이용 정책 예외 전달
+    # ==============================================
+
+    @patch("news.article_client.fetch_boj_article_text")
+    def test_boj_policy_error(self, mock_fetch):
+
+        mock_fetch.side_effect = AIArticlePolicyError(
+            "일본은행 자료 이용 제한"
+        )
+
+        with self.assertRaisesRegex(
+            AIArticlePolicyError,
+            "일본은행 자료 이용 제한",
+        ):
+
+            fetch_article_text(
+                self.BOJ_SOURCE,
+                self.BOJ_URL,
+            )
+
+    # ==============================================
+    # 7. 한국은행 다운로드 예외 전달
+    # ==============================================
+
+    @patch("news.article_client.fetch_bok_article_text")
+    def test_bok_fetch_error(self, mock_fetch):
+
+        mock_fetch.side_effect = AIArticleFetchError(
+            "한국은행 PDF 다운로드 실패"
+        )
+
+        with self.assertRaisesRegex(
+            AIArticleFetchError,
+            "한국은행 PDF 다운로드 실패",
+        ):
+
+            fetch_article_text(
+                self.BOK_SOURCE,
+                self.BOK_URL,
+            )
+
+    # ==============================================
+    # 8. 기관과 URL 도메인 불일치 차단
+    # ==============================================
+
+    def test_source_url_mismatch(self):
+
+        cases = [
+            (self.FED_SOURCE, self.BOJ_URL),
+            (self.BOJ_SOURCE, self.BOK_URL),
+            (self.BOK_SOURCE, self.FED_URL),
+        ]
+
+        for source, url in cases:
+
+            with self.subTest(
+                source=source,
+                url=url,
+            ):
+
+                with self.assertRaises(
+                    AIArticlePolicyError
+                ):
+
+                    fetch_article_text(
+                        source,
+                        url,
+                    )

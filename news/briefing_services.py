@@ -21,9 +21,11 @@ from news.ai_client import (
     validate_prompt,
 )
 
-from news.ai_schemas import NewsAnalysisResponse
+from news.analysis_policy import (
+    validate_article_analysis_policy,
+)
 
-from news.article_client import validate_article_url
+from news.ai_schemas import NewsAnalysisResponse
 
 from news.constants import (
     BRIEFING_LOOKBACK_HOURS,
@@ -47,7 +49,6 @@ from news.prompts import (
     DAILY_BRIEFING_SYSTEM_INSTRUCTION,
     build_daily_briefing_prompt,
 )
-
 
 logger = logging.getLogger(__name__)
 
@@ -202,7 +203,7 @@ def get_briefing_snapshot(
         # 현재 이용 허용 정책을 다시 확인한다.
         try:
 
-            validate_article_url(
+            validate_article_analysis_policy(
                 news.source,
                 news.source_url,
             )

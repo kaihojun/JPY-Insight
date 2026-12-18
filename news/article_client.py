@@ -1,5 +1,7 @@
 import re
 
+from news.boj_article import fetch_boj_article_text
+from news.bok_article import fetch_bok_article_text
 from urllib.parse import urlsplit
 
 import requests
@@ -297,10 +299,7 @@ def extract_article_text(
     return content
 
 
-def fetch_article_text(
-    source: str,
-    url: str,
-) -> str:
+def fetch_fed_article_text(source: str, url: str) -> str:
     """
     원문 요청 및 본문 추출 과정을 통합한다.
     """
@@ -312,4 +311,35 @@ def fetch_article_text(
 
     return extract_article_text(
         html
+    )
+
+
+def fetch_article_text(source: str, url: str) -> str:
+    """기관별 공식 경제자료의 원문 텍스트를 추출한다."""
+
+    # 미국 연방준비제도
+    if source == "Federal Reserve":
+
+        return fetch_fed_article_text(
+            source,
+            url,
+        )
+
+    # 일본은행
+    if source == "Bank of Japan":
+
+        return fetch_boj_article_text(
+            url,
+        )
+
+    # 한국은행
+    if source == "Bank of Korea":
+
+        return fetch_bok_article_text(
+            url,
+        )
+
+    # 지원하지 않는 기관
+    raise AIArticlePolicyError(
+        "지원하지 않는 경제자료 제공 기관입니다."
     )

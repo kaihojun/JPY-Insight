@@ -35,6 +35,10 @@ from news.models import (
     AIRequestBudget,
 )
 
+from news.article_deduplication import (
+    DUPLICATE_ARTICLE_NOTE,
+)
+
 
 class AIBudgetTests(TestCase):
 
@@ -507,7 +511,7 @@ class NewsAnalysisServiceTests(TestCase):
             ),
             published_at=(
                 timezone.now()
-                - timedelta(days=8)
+                - timedelta(days=31)
             ),
         )
 
@@ -601,3 +605,223 @@ class NewsAnalysisServiceTests(TestCase):
                 period_start=now,
                 period_end=now,
             )
+
+
+
+class AnalysisCandidatePolicyTests(TestCase):
+
+    FED_URL = (
+        "https://www.federalreserve.gov"
+        "/newsevents/pressreleases/"
+        "monetary20261118a.htm"
+    )
+
+    BOJ_URL = (
+        "https://www.boj.or.jp"
+        "/en/statistics/tk/tankan12a.htm"
+    )
+
+    BOK_URL = (
+        "https://www.bok.or.kr"
+        "/portal/bbs/B0000348/view.do"
+        "?nttId=11067911&menuNo=201109"
+    )
+
+    def setUp(self):
+
+        self.now = timezone.now()
+
+    def create_news(
+        self,
+        source,
+        url,
+        *,
+        status=News.AnalysisStatus.SKIPPED,
+        days_ago=1,
+    ):
+
+        return News.objects.create(
+            title="Economic policy report",
+            source=source,
+            source_url=url,
+            published_at=(
+                self.now
+                - timedelta(days=days_ago)
+            ),
+            analysis_status=status,
+            analysis_allowed=False,
+
+            # 뉴스 영향도 초기값
+            impact=News.Impact.UNCERTAIN,
+        )
+
+    def test_fed_monetary_candidate(self):
+
+        news = self.create_news(
+            "Federal Reserve",
+            self.FED_URL,
+        )
+
+        candidates = get_analysis_candidates(
+            now=self.now,
+        )
+
+        self.assertIn(news, candidates)
+
+    def test_unapproved_boj_excluded(self):
+
+        news = self.create_news(
+            "Bank of Japan",
+            self.BOJ_URL,
+        )
+
+        candidates = get_analysis_candidates(
+            now=self.now,
+        )
+
+        self.assertNotIn(news, candidates)
+
+    def test_unapproved_bok_excluded(self):
+
+        news = self.create_news(
+            "Bank of Korea",
+            self.BOK_URL,
+        )
+
+        candidates = get_analysis_candidates(
+            now=self.now,
+        )
+
+        self.assertNotIn(news, candidates)
+
+    def test_approved_boj_candidate(self):
+
+        news = self.create_news(
+            "Bank of Japan",
+            self.BOJ_URL,
+        )
+
+        with patch(
+            "news.analysis_policy.BOJ_APPROVED_ARTICLE_URLS",
+            frozenset({self.BOJ_URL}),
+        ):
+
+            candidates = get_analysis_candidates(
+                now=self.now,
+            )
+
+            self.assertIn(news, candidates)
+
+    def test_approved_bok_candidate(self):
+
+        news = self.create_news(
+            "Bank of Korea",
+            self.BOK_URL,
+        )
+
+        with patch(
+            "news.analysis_policy.BOK_APPROVED_ARTICLE_URLS",
+            frozenset({self.BOK_URL}),
+        ):
+
+            candidates = get_analysis_candidates(
+                now=self.now,
+            )
+
+            self.assertIn(news, candidates)
+
+    def test_completed_news_excluded(self):
+
+        news = self.create_news(
+            "Federal Reserve",
+            self.FED_URL,
+            status=News.AnalysisStatus.COMPLETED,
+        )
+
+        candidates = get_analysis_candidates(
+            now=self.now,
+        )
+
+        self.assertNotIn(news, candidates)
+
+    def test_failed_news_retry(self):
+
+        news = self.create_news(
+            "Federal Reserve",
+            self.FED_URL,
+            status=News.AnalysisStatus.FAILED,
+        )
+
+        candidates = get_analysis_candidates(
+            now=self.now,
+            retry_failed=False,
+        )
+
+        self.assertNotIn(news, candidates)
+
+        retry_candidates = get_analysis_candidates(
+            now=self.now,
+            retry_failed=True,
+        )
+
+        self.assertIn(
+            news,
+            retry_candidates,
+        )
+
+    def test_unapproved_news_not_consuming_scan_limit(self):
+
+        fed_news = self.create_news(
+            "Federal Reserve",
+            self.FED_URL,
+            days_ago=2,
+        )
+
+        for index in range(25):
+
+            self.create_news(
+                "Bank of Korea",
+                (
+                    "https://www.bok.or.kr"
+                    "/portal/bbs/B0000348/view.do"
+                    f"?nttId={index + 1000}"
+                ),
+            )
+
+        candidates = list(
+            get_analysis_candidates(
+                now=self.now,
+            )[:20]
+        )
+
+        self.assertIn(
+            fed_news,
+            candidates,
+        )
+
+        self.assertEqual(
+            len(candidates),
+            1,
+        )
+
+    def test_duplicate_skipped_news_excluded(self):
+
+        news = self.create_news(
+            "Federal Reserve",
+            self.FED_URL,
+        )
+
+        News.objects.filter(
+            pk=news.pk,
+        ).update(
+            analysis_note=DUPLICATE_ARTICLE_NOTE,
+        )
+
+        candidates = get_analysis_candidates(
+            now=self.now,
+        )
+
+        self.assertNotIn(
+            news,
+            candidates,
+        )

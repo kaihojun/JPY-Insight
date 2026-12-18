@@ -6,6 +6,7 @@ from typing import Sequence
 from zoneinfo import ZoneInfo
 
 from news.ai_schemas import NewsAnalysisResponse
+from news.analysis_guidelines import NEWS_ANALYSIS_GUIDELINES
 
 
 # ==================================================
@@ -76,6 +77,8 @@ JPY Insight는 원화 대비 일본 엔화의 가치 변동 요인을
 
 NEWS_ANALYSIS_SYSTEM_INSTRUCTION = (
     COMMON_SYSTEM_INSTRUCTION
+    + "\n\n"
+    + NEWS_ANALYSIS_GUIDELINES
     + """
 
 [개별 뉴스 분석 규칙]

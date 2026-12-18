@@ -12,6 +12,7 @@ from .normalizers import (
     is_within_collection_window,
     normalize_news_item,
 )
+from news.normalizers import normalize_boj_url
 
 
 def make_news_item(**overrides):
@@ -215,7 +216,7 @@ class NewsNormalizerTests(SimpleTestCase):
 
         self.assertFalse(
             is_within_collection_window(
-                now - timedelta(days=8),
+                now - timedelta(days=31),
                 now=now
             )
         )
@@ -349,7 +350,7 @@ class NewsNormalizerTests(SimpleTestCase):
             make_news_item(title="A" * 301),
             make_news_item(source_key="UNKNOWN"),
             make_news_item(
-                source_key="BOK_MONETARY"
+                source_key="BLS_CPI"
             ),
         ]
 
@@ -361,3 +362,91 @@ class NewsNormalizerTests(SimpleTestCase):
                     NewsDataError
                 ):
                     normalize_news_item(item)
+
+
+
+class BOJURLNormalizationTests(SimpleTestCase):
+
+    def test_http_to_https(self):
+
+        result = normalize_boj_url(
+            "http://www.boj.or.jp/en/test.htm"
+        )
+
+        self.assertEqual(
+            result,
+            "https://www.boj.or.jp/en/test.htm",
+        )
+
+    def test_https_unchanged(self):
+
+        url = "https://www.boj.or.jp/en/test.htm"
+
+        self.assertEqual(
+            normalize_boj_url(url),
+            url,
+        )
+
+    def test_non_www_domain(self):
+
+        result = normalize_boj_url(
+            "http://boj.or.jp/en/test.pdf"
+        )
+
+        self.assertEqual(
+            result,
+            "https://boj.or.jp/en/test.pdf",
+        )
+
+    def test_external_domain_unchanged(self):
+
+        url = "http://example.com/test.htm"
+
+        self.assertEqual(
+            normalize_boj_url(url),
+            url,
+        )
+
+    def test_fake_boj_domain_unchanged(self):
+
+        url = (
+            "http://www.boj.or.jp.example.com"
+            "/test.htm"
+        )
+
+        self.assertEqual(
+            normalize_boj_url(url),
+            url,
+        )
+
+    def test_invalid_port_unchanged(self):
+
+        url = (
+            "http://www.boj.or.jp:8080"
+            "/test.htm"
+        )
+
+        self.assertEqual(
+            normalize_boj_url(url),
+            url,
+        )
+
+    def test_query_parameter_preserved(self):
+
+        result = normalize_boj_url(
+            "http://www.boj.or.jp"
+            "/test.htm?id=123&year=2026"
+        )
+
+        self.assertEqual(
+            result,
+            "https://www.boj.or.jp"
+            "/test.htm?id=123&year=2026",
+        )
+
+    def test_empty_url(self):
+
+        self.assertEqual(
+            normalize_boj_url(""),
+            "",
+        )
