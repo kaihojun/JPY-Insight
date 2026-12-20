@@ -568,3 +568,40 @@
     font-size: 1.2rem;
     font-weight: 700;
 }
+
+/* 브리핑 선택 탭 */
+.briefing-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    margin-bottom: 20px;
+    background: #f1f5f9;
+    border-radius: 24px;
+}
+
+.briefing-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 18px;
+    border-radius: 20px;
+    color: #64748b;
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+.briefing-tab:hover {
+    color: #0f172a;
+    background-color: #e2e8f0;
+}
+
+.briefing-tab.active {
+    background-color: #ffffff;
+    color: #0f172a;
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}

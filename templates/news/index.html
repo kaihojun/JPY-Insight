@@ -29,7 +29,7 @@ AI 경제 뉴스 | JPY Insight
 
 
     <!-- AI 경제 브리핑 -->
-    {% include "news/briefing.html" with briefing=today_briefing briefing_heading="오늘의 엔화 경제 브리핑" briefing_error=briefing_load_error compact=False %}
+    {% include "news/briefing.html" with briefing=selected_briefing briefing_heading=briefing_heading briefing_error=briefing_load_error compact=False %}
 
 
     <!-- 전체 뉴스 통계 -->
@@ -118,6 +118,9 @@ AI 경제 뉴스 | JPY Insight
         <form method="get"
             action="{% url 'news:index' %}"
             class="nw-filter">
+
+            <input type="hidden" name="briefing"
+           value="{{ briefing_mode }}">
 
             <!-- 뉴스 출처 -->
             <div>
@@ -544,30 +547,17 @@ AI 경제 뉴스 | JPY Insight
             <ul class="pagination justify-content-center">
 
                 {% if page_obj.has_previous %}
-
                     <li class="page-item">
-
                         <a class="page-link"
-                           href="?source={{ selected_source|urlencode }}&amp;status={{ selected_status|urlencode }}&amp;start_date={{ selected_start_date|urlencode }}&amp;end_date={{ selected_end_date|urlencode }}&amp;page={{ page_obj.previous_page_number }}"
-
+                        href="{% querystring page=page_obj.previous_page_number %}">
                             이전
-
                         </a>
-
                     </li>
-
                 {% else %}
-
                     <li class="page-item disabled">
-
-                        <span class="page-link">
-                            이전
-                        </span>
-
+                        <span class="page-link">이전</span>
                     </li>
-
                 {% endif %}
-
 
                 <li class="page-item active"
                     aria-current="page">
@@ -584,28 +574,16 @@ AI 경제 뉴스 | JPY Insight
 
 
                 {% if page_obj.has_next %}
-
                     <li class="page-item">
-
                         <a class="page-link"
-                           href="?source={{ selected_source|urlencode }}&amp;status={{ selected_status|urlencode }}&amp;start_date={{ selected_start_date|urlencode }}&amp;end_date={{ selected_end_date|urlencode }}&amp;page={{ page_obj.next_page_number }}"
-
+                        href="{% querystring page=page_obj.next_page_number %}">
                             다음
-
                         </a>
-
                     </li>
-
                 {% else %}
-
                     <li class="page-item disabled">
-
-                        <span class="page-link">
-                            다음
-                        </span>
-
+                        <span class="page-link">다음</span>
                     </li>
-
                 {% endif %}
 
             </ul>

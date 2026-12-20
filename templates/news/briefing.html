@@ -1,8 +1,34 @@
 {% load tz %}
 <section class="dashboard-card mb-4 briefing-card">
+    {% if briefing_mode %}
+        <div class="briefing-tabs"
+            role="group"
+            aria-label="브리핑 조회 유형">
+
+            <a href="{% querystring briefing='today' %}"
+            class="briefing-tab {% if briefing_mode == 'today' %}active{% endif %}">
+                오늘의 브리핑
+            </a>
+
+            <a href="{% querystring briefing='latest' %}"
+            class="briefing-tab {% if briefing_mode == 'latest' %}active{% endif %}">
+                최근 브리핑
+            </a>
+
+        </div>
+    {% endif %}
+
     <div class="briefing-header">
-        <h5 class="fw-bold mb-0">{{ briefing_heading }}</h5>
-        <a href="{% url 'news:briefing_history' %}" class="small fw-semibold text-decoration-none">지난 브리핑 보기 &rsaquo;</a>
+
+        <h5 class="fw-bold mb-0">
+            {{ briefing_heading }}
+        </h5>
+
+        <a href="{% url 'news:briefing_history' %}"
+        class="small fw-semibold text-decoration-none">
+            지난 브리핑 보기 &rsaquo;
+        </a>
+
     </div>
 
     {% if briefing_error %}

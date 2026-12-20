@@ -12,6 +12,7 @@ from django.db import DatabaseError
 
 from news.briefing_queries import (
     get_today_briefing,
+    get_latest_briefing,
 )
 
 from datetime import date, datetime, time, timedelta
@@ -212,17 +213,30 @@ def index(request):
         request.GET.get("page", 1)
     )
 
-    # 오늘의 AI 경제 브리핑 조회
-    today_briefing = None
+    # AI 경제 브리핑 조회 모드
+    briefing_mode = request.GET.get("briefing", "today")
 
+    if briefing_mode not in ("today", "latest"):
+        briefing_mode = "today"
+
+    today_briefing = None
+    selected_briefing = None
     briefing_load_error = False
 
-    try:
+    briefing_heading = (
+        "최근 엔화 경제 브리핑"
+        if briefing_mode == "latest"
+        else "오늘의 엔화 경제 브리핑"
+    )
 
-        today_briefing = get_today_briefing()
+    try:
+        if briefing_mode == "latest":
+            selected_briefing = get_latest_briefing()
+        else:
+            today_briefing = get_today_briefing()
+            selected_briefing = today_briefing
 
     except DatabaseError:
-
         briefing_load_error = True
 
     context = {
@@ -243,6 +257,9 @@ def index(request):
         "selected_start_date": selected_start_date,
         "selected_end_date": selected_end_date,
         "date_filter_error": date_filter_error,
+        "briefing_mode": briefing_mode,
+        "selected_briefing": selected_briefing,
+        "briefing_heading": briefing_heading,
     }
 
     return render(
