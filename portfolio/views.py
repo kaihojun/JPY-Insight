@@ -193,13 +193,34 @@ def transaction_list(request):
 
             row["realized_display"] = None
 
+    # 최신 환율 조회
+    try:
+        exchange_summary = get_latest_exchange_summary()
+
+    except (DatabaseError, ExchangeDataError):
+        logger.exception("투자 관리 환율 조회 실패")
+        exchange_summary = None
+
+    # 투자 현황 조회
+    try:
+        portfolio_summary = get_portfolio_summary(
+            request.user,
+            exchange_summary=exchange_summary
+        )
+
+    except (DatabaseError, ValidationError):
+        logger.exception("투자 현황 조회 실패")
+        portfolio_summary = None
+
     context = {
         "totals": totals,
         "selected_type": selected_type,
         "page_obj": page_obj,
         "transaction_rows": transaction_rows,
         "total_count": paginator.count,
-        "realized_error": realized_error
+        "realized_error": realized_error,
+        "portfolio_cards": build_portfolio_cards(portfolio_summary),
+        "portfolio_notice": get_portfolio_notice(portfolio_summary),
     }
 
     return render(

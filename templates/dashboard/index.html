@@ -294,8 +294,6 @@
 
 </div>
 
-{% include "dashboard/portfolio_summary.html" %}
-
 <!-- 엔화 환율 추이 그래프 -->
 <div id="exchangeHistory"
      data-history-url="{% url 'exchange:rate_history_api' %}"
@@ -475,6 +473,7 @@
 
 </div>
 
+{% include "dashboard/portfolio_summary.html" %}
 
 <!-- 최근 AI 경제 브리핑 -->
 {% include "news/briefing.html" with briefing=latest_briefing briefing_heading="최근 AI 경제 브리핑" briefing_error=briefing_load_error compact=True %}
