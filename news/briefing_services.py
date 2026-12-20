@@ -197,6 +197,18 @@ def get_briefing_snapshot(
     news_items = []
     unresolved_ids = []
     excluded_count = 0
+    omitted_news = []
+
+    def record_omission(news, kind, status):
+        omitted_news.append({
+            "id": news.pk,
+            "title": news.title,
+            "source": news.source,
+            "source_url": news.source_url,
+            "published_at": news.published_at.astimezone(KST).strftime("%Y.%m.%d %H:%M KST"),
+            "kind": kind,
+            "status": status,
+        })
 
     for news in news_queryset:
 
@@ -211,6 +223,7 @@ def get_briefing_snapshot(
         except AIArticlePolicyError:
 
             excluded_count += 1
+            record_omission(news, "excluded", "분석 제외")
             continue
 
         # STEP 07에서 이미 이용 조건 또는
@@ -226,6 +239,7 @@ def get_briefing_snapshot(
         ):
 
             excluded_count += 1
+            record_omission(news, "excluded", "분석 제외")
             continue
 
         # 분석 대상이지만 완료되지 않은 경우
@@ -239,6 +253,10 @@ def get_briefing_snapshot(
         ):
 
             unresolved_ids.append(news.id)
+            record_omission(news, "unresolved",
+                news.get_analysis_status_display() if news.analysis_status in (
+                    News.AnalysisStatus.PENDING, News.AnalysisStatus.FAILED
+                ) else "분석 미완료")
             continue
 
         # 기존 DB에 저장된 분석 결과도 재검증
@@ -251,6 +269,7 @@ def get_briefing_snapshot(
         except SchemaValidationError:
 
             unresolved_ids.append(news.id)
+            record_omission(news, "unresolved", "분석 결과 검증 실패")
             continue
 
         news_ids.append(news.id)
@@ -286,6 +305,7 @@ def get_briefing_snapshot(
         "news_items": news_items,
         "unresolved_ids": unresolved_ids,
         "excluded_count": excluded_count,
+        "omitted_news": omitted_news,
         "statistics": statistics,
     }
 
@@ -302,6 +322,7 @@ def save_briefing_result(
     period_end: datetime,
     snapshot: dict,
     result,
+    regenerate=False,
 ) -> tuple[DailyBriefing | None, str]:
     """
     브리핑과 관련 뉴스 목록을 하나의
@@ -312,7 +333,7 @@ def save_briefing_result(
         briefing_date=briefing_date,
     ).first()
 
-    if existing is not None:
+    if existing is not None and not regenerate:
         return existing, "ALREADY_EXISTS"
 
     # Gemini 호출 중 뉴스가 추가되거나
@@ -326,11 +347,7 @@ def save_briefing_result(
 
         return None, "SNAPSHOT_CHANGED"
 
-    if (
-        snapshot["unresolved_ids"]
-        or not snapshot["news_ids"]
-    ):
-
+    if not snapshot["news_ids"]:
         return None, "INCOMPLETE_NEWS"
 
     briefing = DailyBriefing(
@@ -347,8 +364,17 @@ def save_briefing_result(
 
         period_end=period_end,
 
+        omitted_news=snapshot["omitted_news"],
         **snapshot["statistics"],
     )
+
+    # 명시적 재생성만 허용하고 기존 레코드를 원자적으로 갱신한다.
+    if existing is not None:
+        for field in ("title", "summary", "keywords", "period_start",
+                      "period_end", "omitted_news", *snapshot["statistics"]):
+            setattr(existing, field, getattr(briefing, field))
+        existing.generated_at = timezone.now()
+        briefing = existing
 
     # DB 모델의 필드 및 제약조건 검증
     briefing.full_clean()
@@ -417,6 +443,8 @@ def apply_saved_briefing(
         "weak_count": briefing.weak_count,
         "neutral_count": briefing.neutral_count,
         "uncertain_count": briefing.uncertain_count,
+        "excluded_count": briefing.excluded_count,
+        "unresolved_count": briefing.unresolved_count,
     })
 
 
@@ -430,6 +458,7 @@ def _run_briefing(
     period_start: datetime,
     period_end: datetime,
     summary: dict,
+    regenerate=False,
 ) -> dict:
     """
     FileLock을 획득한 상태에서 브리핑을 생성한다.
@@ -440,7 +469,7 @@ def _run_briefing(
         briefing_date=briefing_date,
     ).first()
 
-    if existing is not None:
+    if existing is not None and not regenerate:
 
         apply_saved_briefing(
             summary,
@@ -469,8 +498,8 @@ def _run_briefing(
         snapshot["unresolved_ids"]
     )
 
-    # 3. 미완료 뉴스가 존재하면 생성 보류
-    if snapshot["unresolved_ids"]:
+    # 3. 분석 완료가 전혀 없고 미완료 뉴스만 있으면 생성 보류
+    if not snapshot["news_ids"] and snapshot["unresolved_ids"]:
 
         summary["status"] = "INCOMPLETE_NEWS"
 
@@ -518,6 +547,7 @@ def _run_briefing(
             period_end=period_end,
             snapshot=snapshot,
             result=result,
+            regenerate=regenerate,
         )
 
         summary["status"] = status
@@ -566,6 +596,7 @@ def create_daily_briefing(
     briefing_date: date | None = None,
     *,
     now: datetime | None = None,
+    regenerate=False,
 ) -> dict:
     """
     일별 AI 경제 브리핑을 생성한다.
@@ -606,6 +637,7 @@ def create_daily_briefing(
                 period_start=period_start,
                 period_end=period_end,
                 summary=summary,
+                regenerate=regenerate,
             )
 
     except Timeout:

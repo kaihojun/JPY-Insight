@@ -166,17 +166,15 @@ def run_daily_ai_job() -> dict:
 
         result["analysis"] = analysis
 
-        # 4. AI 분석 오류 확인
-        if (
-            analysis["stop_reason"]
-            or analysis["failed_count"] > 0
-        ):
-
-            result["status"] = (
-                "ANALYSIS_INCOMPLETE"
-            )
-
+        # 4. DB 오류가 아닌 개별 분석 실패/중단은 브리핑을 차단하지 않는다.
+        if analysis["stop_reason"] == "DATABASE_ERROR":
+            result["status"] = "ANALYSIS_INCOMPLETE"
             return result
+
+        if analysis["stop_reason"] or analysis["failed_count"] > 0:
+            logger.warning(
+                "일부 뉴스 분석 미완료: 분석 완료 뉴스로 브리핑 생성 시도"
+            )
 
         # 5. 종합 경제 브리핑 생성
         briefing = create_daily_briefing(

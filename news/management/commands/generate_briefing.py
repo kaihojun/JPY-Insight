@@ -26,12 +26,18 @@ class Command(BaseCommand):
             ),
         )
 
+        parser.add_argument(
+            "--regenerate", action="store_true",
+            help="기존 브리핑을 최신 분석 완료 뉴스 기준으로 재생성",
+        )
+
     def handle(self, *args, **options):
 
         try:
 
             result = create_daily_briefing(
                 briefing_date=options["date"],
+                **({"regenerate": True} if options["regenerate"] else {}),
             )
 
         except ValueError as error:
@@ -85,6 +91,11 @@ class Command(BaseCommand):
                     "AI 경제 브리핑 생성 완료"
                 )
             )
+
+            if result["unresolved_count"]:
+                self.stdout.write(self.style.WARNING(
+                    "미완료 뉴스는 제외하고 브리핑을 생성했습니다."
+                ))
 
         elif status == "ALREADY_EXISTS":
 

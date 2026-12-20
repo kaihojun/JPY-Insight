@@ -182,6 +182,20 @@ class AICommandTests(SimpleTestCase):
             briefing_date=self.day,
         )
 
+    @patch("news.management.commands.generate_briefing.create_daily_briefing")
+    def test_partial_regenerate(self, mock_briefing):
+        self.briefing_result["status"] = "CREATED"
+        self.briefing_result["unresolved_count"] = 1
+        mock_briefing.return_value = self.briefing_result
+        call_command(
+            "generate_briefing", "--date", "2026-12-16", "--regenerate",
+            stdout=self.output,
+        )
+        mock_briefing.assert_called_once_with(
+            briefing_date=self.day, regenerate=True,
+        )
+        self.assertIn("미완료 뉴스는 제외하고", self.output.getvalue())
+
     # 6. 분석 대상 뉴스가 없는 경우
     @patch(
         "news.management.commands."

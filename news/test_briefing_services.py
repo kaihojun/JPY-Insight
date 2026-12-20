@@ -502,54 +502,63 @@ class DailyBriefingServiceTests(TestCase):
 
         self.mock_ai.assert_not_called()
 
-    # 11. 분석 미완료 뉴스가 존재하면 생성 보류
+    # 11. 미완료 뉴스가 있어도 완료 뉴스로 브리핑 생성
     def test_incomplete_news(self):
+        pending = self.create_news(
+            suffix="b", analysis_status=News.AnalysisStatus.PENDING,
+            analyzed_at=None,
+        )
+        self.create_news(
+            suffix="c", analysis_status=News.AnalysisStatus.FAILED,
+            analyzed_at=None,
+        )
+        result = self.run_briefing()
+        self.assertEqual(result["status"], "CREATED")
+        self.assertEqual(result["news_count"], 1)
+        self.assertEqual(result["unresolved_count"], 2)
+        briefing = DailyBriefing.objects.get()
+        self.assertEqual(list(briefing.news.all()), [self.news])
+        self.assertEqual(briefing.unresolved_count, 2)
+        self.assertEqual(briefing.omitted_news[0]["id"], pending.pk)
+        self.mock_ai.assert_called_once()
 
-        pending_news = self.create_news(
-            suffix="b",
+        News.objects.filter(pk=pending.pk).update(
+            analysis_status=News.AnalysisStatus.COMPLETED,
+            analyzed_at=self.now,
+        )
+        briefing.refresh_from_db()
+        self.assertEqual(briefing.unresolved_count, 2)
+        self.assertEqual(self.run_briefing()["status"], "ALREADY_EXISTS")
+        self.assertEqual(self.run_briefing()["unresolved_count"], 2)
+
+        updated = create_daily_briefing(
+            briefing_date=self.day, now=self.now, regenerate=True,
+        )
+        self.assertEqual(updated["status"], "CREATED")
+        self.assertEqual(updated["briefing_id"], briefing.pk)
+        self.assertEqual(updated["news_count"], 2)
+        self.assertEqual(updated["unresolved_count"], 1)
+        self.assertEqual(DailyBriefing.objects.count(), 1)
+
+    def test_regenerate_failure_keeps_previous_briefing(self):
+        first = self.run_briefing()
+        News.objects.filter(pk=self.news.pk).update(
             analysis_status=News.AnalysisStatus.PENDING,
             analyzed_at=None,
         )
-
-        for status in (
-            News.AnalysisStatus.PENDING,
-            News.AnalysisStatus.FAILED,
-            News.AnalysisStatus.SKIPPED,
-        ):
-
-            with self.subTest(status=status):
-
-                News.objects.filter(
-                    pk=pending_news.pk,
-                ).update(
-                    analysis_status=status,
-                    analysis_allowed=(
-                        status == News.AnalysisStatus.PENDING
-                    ),
-                    analysis_note="",
-                )
-
-                result = self.run_briefing()
-
-                self.assertEqual(
-                    result["status"],
-                    "INCOMPLETE_NEWS",
-                )
-
-                self.assertEqual(
-                    result["news_count"],
-                    1,
-                )
-
-                self.assertEqual(
-                    result["unresolved_count"],
-                    1,
-                )
-
-        self.assertFalse(
-            DailyBriefing.objects.exists()
+        result = create_daily_briefing(
+            briefing_date=self.day, now=self.now, regenerate=True,
         )
+        self.assertEqual(result["status"], "INCOMPLETE_NEWS")
+        self.assertEqual(DailyBriefing.objects.get().pk, first["briefing_id"])
+        self.assertEqual(DailyBriefing.objects.get().news_count, 1)
 
+    def test_all_pending(self):
+        News.objects.filter(pk=self.news.pk).update(
+            analysis_status=News.AnalysisStatus.PENDING, analyzed_at=None,
+        )
+        self.assertEqual(self.run_briefing()["status"], "INCOMPLETE_NEWS")
+        self.assertFalse(DailyBriefing.objects.exists())
         self.mock_ai.assert_not_called()
 
     # 12. DB에 저장된 분석 결과가 유효하지 않은 경우

@@ -185,6 +185,21 @@ class BriefingViewTests(TestCase):
         self.assertContains(response, "현재 조회 가능 1건 / 생성 당시 2건")
         self.assertTemplateUsed(response, "news/briefing_detail.html")
 
+    def test_partial_briefing_detail(self):
+        briefing = self.make_briefing(self.today, omitted_news=[{
+            "id": 999,
+            "title": "미반영 테스트 뉴스",
+            "source": "Federal Reserve",
+            "source_url": "https://www.federalreserve.gov/",
+            "published_at": "2026.12.10 04:00 KST",
+            "kind": "unresolved",
+            "status": "분석 실패",
+        }])
+        response = self.client.get(self.detail_url(briefing.briefing_date))
+        self.assertContains(response, "미반영 테스트 뉴스")
+        self.assertContains(response, "미완료 뉴스 1건은 반영되지 않았습니다.")
+        self.assertContains(response, "분석 실패")
+
     # 11. 잘못된 날짜 및 존재하지 않는 날짜
     def test_invalid_or_missing_date(self):
         for value in ("invalid", "2026-02-30", "20261216", self.today.isoformat()):

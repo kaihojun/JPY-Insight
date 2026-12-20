@@ -43,6 +43,13 @@
         </p>
         {% include "news/briefing_stats.html" with briefing=briefing only %}
 
+        {% if briefing.unresolved_count %}
+            <p class="alert alert-warning small mt-3 mb-2" role="status">
+                분석 완료 뉴스 {{ briefing.news_count }}건으로 생성된 브리핑입니다.
+                미완료 뉴스 {{ briefing.unresolved_count }}건은 반영되지 않았습니다.
+            </p>
+        {% endif %}
+
         <h6 class="fw-semibold mt-3 mb-2">AI 종합 경제 동향</h6>
         <div class="briefing-summary">{% if compact %}{{ briefing.summary|truncatechars:300 }}{% else %}{{ briefing.summary }}{% endif %}</div>
         {% if briefing.keywords %}
@@ -63,7 +70,7 @@
             <h6 class="fw-semibold">AI 종합 경제 동향</h6>
             <p class="text-muted mb-2">아직 생성된 AI 경제 브리핑이 없습니다.</p>
             {% if not compact %}<p class="small text-muted mb-2">오늘 날짜에 해당하는 브리핑이 없습니다.</p>{% endif %}
-            <p class="small text-muted mb-0">매일 오전 9시 KST 기준으로 분석 가능한 뉴스가 있을 때 브리핑이 생성됩니다. 수집·분석 미완료 또는 실행 지연 등으로 생성되지 않을 수도 있습니다.</p>
+            <p class="small text-muted mb-0">매일 오전 9시 KST 기준으로 분석 가능한 뉴스가 있을 때 브리핑이 생성됩니다. 분석 완료 뉴스가 없거나 실행이 지연되면 생성되지 않을 수도 있습니다.</p>
         </div>
     {% endif %}
 </section>

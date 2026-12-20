@@ -54,5 +54,34 @@
         {% endfor %}
     </div>
 </section>
+<section class="dashboard-card mb-4 briefing-card">
+    <div class="briefing-header">
+        <h5 class="fw-bold mb-0">브리핑에 반영되지 않은 뉴스</h5>
+        {% if briefing.omitted_news != None %}
+            <span class="small text-muted">미완료 {{ briefing.unresolved_count }}건 · 분석 제외 {{ briefing.excluded_count }}건</span>
+        {% endif %}
+    </div>
+    {% if briefing.omitted_news == None %}
+        <p class="small text-muted mb-0">이전 방식으로 생성된 브리핑으로, 미반영 뉴스 기록이 없습니다.</p>
+    {% else %}
+        <p class="small text-muted">브리핑 생성 당시의 기록입니다. 이후 뉴스의 분석 상태가 변경될 수 있습니다.</p>
+        <div class="briefing-related-list">
+            {% for item in briefing.omitted_news %}
+                <article class="briefing-related-item">
+                    <div class="briefing-header mb-2">
+                        <span class="briefing-meta">{{ item.source }} · {{ item.published_at }}</span>
+                        <span class="badge {% if item.kind == "unresolved" %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ item.status }}</span>
+                    </div>
+                    <h6 class="fw-bold briefing-title">{{ item.title }}</h6>
+                    {% if item.source_url|slice:":8" == "https://" or item.source_url|slice:":7" == "http://" %}
+                        <a href="{{ item.source_url }}" target="_blank" rel="noopener noreferrer" class="small fw-semibold text-decoration-none">뉴스 원문 보기 &#8599;</a>
+                    {% endif %}
+                </article>
+            {% empty %}
+                <p class="small text-muted mb-0">미반영 뉴스가 없습니다.</p>
+            {% endfor %}
+        </div>
+    {% endif %}
+</section>
 <p class="small text-muted mt-4">이 결과는 해당 날짜에 생성된 AI 분석 기록입니다. 실제 엔화 환율 방향 또는 투자 수익을 보장하지 않습니다.</p>
 {% endblock %}

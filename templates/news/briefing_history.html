@@ -18,6 +18,9 @@
         <h5 class="fw-bold briefing-title mb-3">
             <a class="text-decoration-none text-dark" href="{% url 'news:briefing_detail' briefing.briefing_date|date:'Y-m-d' %}">{{ briefing.title }}</a>
         </h5>
+        {% if briefing.unresolved_count %}
+            <p class="small text-muted">미완료 뉴스 {{ briefing.unresolved_count }}건 미반영</p>
+        {% endif %}
         {% include "news/briefing_stats.html" with briefing=briefing only %}
         <p class="briefing-summary mt-3 mb-0">{{ briefing.summary|truncatechars:240 }}</p>
         <div class="briefing-footer">

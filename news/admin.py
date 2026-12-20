@@ -56,6 +56,8 @@ class DailyBriefingAdmin(admin.ModelAdmin):
         "weak_count",
         "neutral_count",
         "uncertain_count",
+        "display_unresolved_count",
+        "display_excluded_count",
         "generated_at"
     )
 
@@ -77,6 +79,14 @@ class DailyBriefingAdmin(admin.ModelAdmin):
     readonly_fields = (
         "generated_at",
     )
+
+    @admin.display(description="분석 미완료")
+    def display_unresolved_count(self, obj):
+        return obj.unresolved_count if obj.omitted_news is not None else None
+
+    @admin.display(description="분석 제외")
+    def display_excluded_count(self, obj):
+        return obj.excluded_count if obj.omitted_news is not None else None
 
     # 브리핑은 자동 생성 Service에서만 등록
     def has_add_permission(self, request):

@@ -206,6 +206,20 @@ class DailyBriefing(models.Model):
         verbose_name="분석 대상 뉴스"
     )
 
+    # 생성 당시 미반영 뉴스 메타데이터 (기존 브리핑은 기록 없음)
+    omitted_news = models.JSONField(
+        null=True, blank=True, default=None,
+        verbose_name="생성 당시 미반영 뉴스",
+    )
+
+    @property
+    def unresolved_count(self):
+        return sum(item["kind"] == "unresolved" for item in (self.omitted_news or []))
+
+    @property
+    def excluded_count(self):
+        return sum(item["kind"] == "excluded" for item in (self.omitted_news or []))
+
     # 브리핑 실제 생성 시간
     generated_at = models.DateTimeField(
         auto_now_add=True,

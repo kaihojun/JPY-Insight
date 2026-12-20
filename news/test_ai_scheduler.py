@@ -190,34 +190,21 @@ class DailyAISchedulerTests(SimpleTestCase):
         self.mock_analyze.assert_not_called()
         self.mock_briefing.assert_not_called()
 
-    # 3. API 사용량 제한 등의 분석 중단
+    # 3. API 사용량 제한 등에도 브리핑 서비스에 최종 판단 위임
     def test_analysis_stopped(self):
+        self.analysis["stop_reason"] = "AIRateLimitError"
+        self.assertEqual(run_daily_ai_job()["status"], "CREATED")
+        self.mock_briefing.assert_called_once_with(briefing_date=self.day)
 
-        self.analysis["stop_reason"] = (
-            "AIRateLimitError"
-        )
-
-        result = run_daily_ai_job()
-
-        self.assertEqual(
-            result["status"],
-            "ANALYSIS_INCOMPLETE",
-        )
-
-        self.mock_briefing.assert_not_called()
-
-    # 4. 개별 뉴스 분석 실패
+    # 4. 개별 뉴스 분석 실패로 브리핑 생성을 차단하지 않음
     def test_analysis_failed(self):
-
         self.analysis["failed_count"] = 1
+        self.assertEqual(run_daily_ai_job()["status"], "CREATED")
+        self.mock_briefing.assert_called_once_with(briefing_date=self.day)
 
-        result = run_daily_ai_job()
-
-        self.assertEqual(
-            result["status"],
-            "ANALYSIS_INCOMPLETE",
-        )
-
+    def test_analysis_database_error(self):
+        self.analysis["stop_reason"] = "DATABASE_ERROR"
+        self.assertEqual(run_daily_ai_job()["status"], "ANALYSIS_INCOMPLETE")
         self.mock_briefing.assert_not_called()
 
     # 5. 분석 대상 뉴스 없음
