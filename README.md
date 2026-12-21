@@ -1,82 +1,61 @@
 # JPY Insight
 
-**엔화 환율 모니터링 · 투자 관리 · AI 경제 뉴스 분석 · 데이터 분석 플랫폼**
+**AI 경제 뉴스 및 통계 데이터 분석 기반 엔화 투자 의사결정 지원 시스템**
 
-JPY Insight는 일본 엔화(JPY)와 한국 원화(KRW)의 환율 데이터를 수집하고, 개인 투자 기록과 경제기관 발표 자료를 함께 조회할 수 있도록 설계한 Django 기반 웹 프로젝트입니다. 환율 모니터링과 투자 손익 계산을 기반으로 AI 경제 뉴스 분석, 통계 분석 및 시계열 예측 기능까지 확장하는 것을 목표로 합니다.
+JPY Insight는 엔화 관련 경제 뉴스와 환율 데이터를 자동 수집·가공하고, Gemini 기반 정성적 분석 및 환율 통계 분석을 통해 시장 동향 파악과 개인 투자 기록 관리를 지원하는 Django 웹 서비스입니다.
 
-> 개발 상태: DAY 08 — AI 뉴스 분석 및 환율 통계 분석 구현. 사용자 로컬 환경에서 누적 468개 테스트 OK 및 통계 화면 출력 확인. Git 반영과 일부 실제 데이터 검증은 확인 대기입니다. ARIMA 예측은 개발 예정입니다. 로컬 실행을 대상으로 하며 실제 서비스 배포는 범위에 포함하지 않습니다.
+- 개인 프로젝트 (1인 개발)
+- 개발 상태: 핵심 기능 구현 완료 · 로컬 실행 환경 기준
+- 최종 제공 기능: 환율 조회 및 데이터 수집, 투자 기록 및 손익 관리, AI 경제 뉴스 분석 및 브리핑, 환율 통계 분석 및 시각화
+- ARIMA 환율 예측은 별도로 구현·검증했으나 최종 서비스에서는 비활성화했습니다. 목표 환율 알림은 최종 제공 범위에 포함하지 않습니다.
 
 ## 1. 주요 기능
 
-| 기능 | 상세 내용 | 상태 |
-|---|---|---|
-| 회원 관리 | 회원가입, 로그인, 로그아웃, 읽기 전용 체험 계정, 사용자별 데이터 접근 제어 | 구현 |
-| 환율 수집 | Frankfurter 일별 환율, Twelve Data 시장 환율, 자동 수집 및 DB 저장 | 구현 |
-| 환율 대시보드 | 현재 환율, 직전 일별 환율 대비 등락, 기간별 그래프 및 요약 통계 | 구현 |
-| 투자 관리 | 매수·매도 등록·조회·수정·삭제, 이동평균 매입단가, 실현·미실현손익 및 수익률 | 구현 |
-| 경제 뉴스 | 공식 RSS 수집, 키워드 필터링, 정규화, 중복 방지, 자동 수집, 목록·원문 링크 | 구현 |
-| AI 경제 분석 | 한국어 제목·요약, 엔화 영향 및 판단 근거, 키워드, 일별 브리핑·히스토리 | 구현 |
-| 통계 분석 | 기술통계, MA5/20/60, 수익률·변동성, 히스토그램·상자그림, ACF, 뉴스 기반 경제 이벤트 | 구현 |
-| 시계열 예측 | ARIMA, 예측구간, 기준 모델 비교 및 오차 평가 | 예정 |
-| 목표 환율 알림 | 목표 환율 조건 및 이메일 알림 | 선택 기능 · 예정 |
+| 기능 | 상세 내용 |
+|---|---|
+| 사용자 인증 | 회원가입, 로그인, 로그아웃, 읽기 전용 체험 계정, 사용자별 데이터 접근 제어 |
+| 환율 조회 및 데이터 수집 | Twelve Data 최신 시장 환율, Frankfurter 일별 환율, 기간별 추이 및 요약 통계, 원화·엔화 양방향 환산 |
+| 투자 기록 및 손익 관리 | 매수·매도 이력 관리, 이동평균법 기반 평균 매수 환율, 실현·미실현손익 및 미실현 수익률 산출 |
+| AI 경제 뉴스 분석 및 브리핑 | BOJ·BOK·Fed 공식 RSS 수집, Gemini 뉴스 요약·엔화 영향 분류, 일일 경제 브리핑 및 히스토리 |
+| 환율 통계 분석 및 시각화 | 기술통계, 이동평균, 환율 변화율·연율화 변동성, 히스토그램·상자그림, 주요 경제 이벤트 전후 환율 비교 |
 
 ## 2. 기술 스택
 
 | 구분 | 기술 |
 |---|---|
-| Language | Python 3.13 |
-| Backend | Django 5.2 LTS, Django ORM, Service Layer |
+| Backend | Python 3.13, Django 5.2 LTS, Django ORM |
 | Database | SQLite |
-| Frontend | HTML5, CSS3, JavaScript, Django Template, Bootstrap 5.3 |
-| Visualization | Chart.js 4 |
-| HTTP / RSS | Requests, feedparser, BeautifulSoup4 |
-| Scheduling | APScheduler 3.x |
-| Environment | venv, python-dotenv |
+| Frontend | HTML, CSS, JavaScript, Bootstrap, Chart.js |
+| Data Collection | Requests, feedparser, BeautifulSoup4, PyMuPDF |
+| Data Analysis | Pandas, NumPy, SciPy |
+| Scheduler | APScheduler |
+| AI | Gemini API (google-genai), Pydantic, FileLock |
 | Testing | Django TestCase, SimpleTestCase, unittest.mock |
-| AI | Gemini API, google-genai, Pydantic |
-| AI 동시 실행 관리 | FileLock, SQLite 요청 예산 |
-| 뉴스 이미지 | WebP 정적 이미지, Django Custom Template Filter |
-| Statistics | NumPy, Pandas, SciPy |
-| Forecasting / ML (예정) | statsmodels, scikit-learn (필요 시) |
-| Development | Windows, VS Code, Git, GitHub, DB Browser for SQLite |
+| Experimental Forecast | statsmodels, scikit-learn (예측 기능 비활성화) |
 
 정확한 패키지 버전은 `requirements.txt`를 기준으로 합니다.
 
-## 3. 시스템 아키텍처
+## 3. 서비스 구조
 
-Django MVT 구조에 Service Layer를 추가하여 데이터 수집, 금융 계산 및 화면 렌더링의 책임을 분리합니다. 외부 데이터 수집과 웹 서버를 독립 프로세스로 실행하며, 사용자 화면에서는 저장된 데이터를 조회합니다.
+Django MVT 구조에 Service Layer를 추가하여 데이터 수집·전처리, 금융 계산, AI 분석 및 화면 렌더링의 책임을 분리했습니다. 환율·뉴스 스케줄러는 웹 서버와 별도 프로세스로 동작하며, 화면 조회 시에는 저장된 데이터를 활용합니다.
 
 ```mermaid
-flowchart TD
-    F[Frankfurter API] --> E[Exchange Client]
-    T[Twelve Data API] --> E
-    B[BOJ RSS] --> N[News Client]
-    M[Fed Monetary RSS] --> N
-    S[Fed Speeches RSS] --> N
-    ES[Exchange Scheduler] --> E
-    NS[News Scheduler] --> N
-    E --> EV[Exchange Service]
-    N --> NF[Filter and Normalizer]
-    NF --> NV[News Service]
-    EV --> DB[(SQLite)]
-    NV --> DB
-    U[Browser] --> V[Django URL and View]
-    V --> SV[Exchange / Portfolio / News Services]
-    V --> AN[Analytics Overview Service]
-    DB --> AN
-    AN --> H
-    SV <--> DB
-    V --> H[Django Template / JSON API]
-    H --> U
-    NS --> AJ[Daily AI Job]
-    AJ --> NV
-    AJ --> AS[Article Policy and Analysis Service]
-    DB --> AS
-    AS <--> AI[Gemini API]
-    AS --> DB
-    AS --> BS[Briefing Service]
-    BS <--> AI
-    BS --> DB
+flowchart LR
+    F[Frankfurter / Twelve Data] --> E[환율 수집 서비스]
+    R[BOJ / BOK / Fed RSS] --> N[뉴스 수집 및 정규화]
+    S[APScheduler] --> E
+    S --> N
+    E --> DB[(SQLite)]
+    N --> DB
+    DB --> A[AI 뉴스 분석 및 브리핑]
+    A <--> G[Gemini API]
+    A --> DB
+    DB <--> P[투자 손익 계산]
+    DB --> T[환율 통계 분석]
+    DB --> V[Django 웹 서비스]
+    P --> V
+    T --> V
+    V --> H[Template / JSON API / Chart.js]
 ```
 
 ## 4. 데이터 제공처 및 자동 수집
@@ -86,46 +65,49 @@ flowchart TD
 | 제공처 | 활용 데이터 | 수집 정책 |
 |---|---|---|
 | [Frankfurter](https://frankfurter.dev/) | 일별 JPY/KRW 기준 환율 | 최초 과거 5년 수집 명령 제공, 매일 09:05 KST 최근 7일 갱신 |
-| [Twelve Data](https://twelvedata.com/) | 최신 시장 환율 | 2분 주기, API 키 필요 |
+| [Twelve Data](https://twelvedata.com/) | 최신 시장 환율 | 2분마다 수집 시도, API 키 필요 |
 
 - 환율 단위는 **100 JPY당 KRW**로 통일합니다.
-- 금액 및 환율 계산은 `Decimal`을 활용합니다.
-- 시장 환율의 관측 시간과 DB 수집 시간을 구분하며 최신 관측 데이터를 조회합니다.
-- 시장 환율이 5분 이상 오래되면 STALE 상태로 표시합니다. 오래된 환율이 곧 API 장애를 의미하는 것은 아닙니다.
-- 화면 자동 갱신 주기는 30초이며 시장 환율 수집 주기와 별개입니다.
-- 일별 환율 그래프 조회 범위: 1개월, 3개월, 6개월, 1년, 5년. 관측되지 않은 날짜의 환율은 임의 생성하지 않습니다.
+- 시장 환율 관측 시각과 DB 수집 시간을 구분하고 최신 관측 데이터를 조회합니다.
+- 5분 이상 오래된 시장 환율은 STALE 상태로 표시합니다. 오래된 값이 곧 API 장애를 의미하지는 않습니다.
+- 화면은 30초마다 DB를 조회하며 외부 API 수집 주기와 구분합니다.
+- 1일 추이는 Twelve Data의 당일 관측값, 1주 및 1개월·3개월·6개월·1년·5년 추이는 Frankfurter 일별 기준 환율을 활용합니다.
+- 서로 다른 제공처의 환율을 비교할 때 출처 및 관측 시점을 표시하며 공식 전일 종가 대비 등락과 구분합니다.
 
 ### 경제 뉴스
 
-현재 **2개 공식 경제기관의 RSS 피드 3개**를 사용합니다.
+현재 **3개 공식 경제기관의 RSS 피드 5개**를 활성화하여 사용합니다.
 
-| RSS 식별자 | 기관 | 데이터 | 상태 |
+| RSS 식별자 | 기관 | 데이터 | 수집 상태 |
 |---|---|---|---|
 | `BOJ` | Bank of Japan | [일본은행 영문 공지](https://www.boj.or.jp/en/rss/whatsnew.xml) | 활성 |
 | `FED_MONETARY` | Federal Reserve | [통화정책 발표](https://www.federalreserve.gov/feeds/press_monetary.xml) | 활성 |
 | `FED_SPEECHES` | Federal Reserve | [연준 관계자 연설](https://www.federalreserve.gov/feeds/speeches.xml) | 활성 |
+| `BOK_MONETARY` | Bank of Korea | [통화정책 발표](https://www.bok.or.kr/portal/bbs/P0000559/news.rss?menuNo=200690) | 활성 |
+| `BOK_FOREIGN_EXCHANGE` | Bank of Korea | [금융외환시장](https://www.bok.or.kr/portal/bbs/B0000348/news.rss?menuNo=201109) | 활성 |
 | `BLS_CPI`, `BLS_EMPLOYMENT` | Bureau of Labor Statistics | 물가·고용 | 비활성 |
-| `BOK_MONETARY`, `BOK_FOREIGN_EXCHANGE` | Bank of Korea | 통화정책·외환시장 | 비활성 |
 
-미국 노동통계국은 URL 식별 및 대체 피드 검증, 한국은행은 데이터 활용 조건 확인 후 활성화를 검토합니다. 출처 필터는 RSS 식별자가 아닌 기관명을 기준으로 제공합니다.
+수집 범위와 AI 원문 분석 허용 범위는 분리합니다. RSS 수집이 활성화되어 있어도 모든 원문을 AI로 분석하는 것은 아닙니다.
 
 | 자동화 항목 | 정책 |
 |---|---|
-| 시장 환율 | 2분마다, 시작 시 즉시 실행 |
+| 시장 환율 | 2분마다, 시작 시 즉시 수집 시도 |
 | 일별 환율 | 매일 09:05 KST, 최근 7일 재수집 (시작 시에도 실행) |
-| 경제 뉴스 | 30분마다, 시작 시 즉시 실행 |
-| AI 일별 브리핑 | 매일 09:00 KST, 이전 24시간 기준, 뉴스 수집 → 분석 → 브리핑 |
+| 경제 뉴스 | 30분마다, 최근 30일 범위 내 관련 뉴스 수집 |
+| AI 일별 브리핑 | 매일 09:00 KST, 직전 24시간 기준, 뉴스 수집 → 분석 → 브리핑 |
+
+뉴스 스케줄러를 오전 9시 이후 시작하면 당일 브리핑 작업을 즉시 실행하도록 설정합니다. 기존 브리핑 및 분석 완료 뉴스는 중복 생성·분석을 방지합니다.
 
 ## 5. 핵심 구현
 
-### 5.1 환율 데이터 수집 및 대시보드
+### 5.1 환율 조회 및 데이터 수집
 
-- API 응답의 데이터 형식, 날짜, 환율의 유효성 검증
-- 일별 환율은 날짜 기준 일괄 Upsert, 시장 환율은 제공처와 관측 시각 기준 Upsert
-- 최신 환율 상태(FRESH, STALE, UNAVAILABLE) 구분
-- Chart.js를 활용한 기간별 일별 환율 그래프 및 최댓값·최솟값·평균 표시
-- Fetch API를 이용한 환율·투자 요약 갱신, 요청 중복 및 오래된 응답 처리
-- 조회 오류 시 안내 메시지를 제공하고 가능한 경우 기존 화면 데이터를 유지
+- 외부 API 응답 형식, 날짜, 환율 유효성 검증
+- 일별 환율은 날짜 기준, 시장 환율은 제공처와 관측 시각 기준 Upsert
+- 최신 관측 상태(FRESH, STALE, UNAVAILABLE) 구분
+- Django ORM과 Chart.js 기반 기간별 조회 및 시각화
+- Fetch API를 활용한 30초 주기 자동 갱신과 중복 요청·오류 처리
+- 최신 저장 시장 환율을 기준으로 한 원화·엔화 양방향 환산 계산기 (수수료 및 은행별 환율 차이는 제외)
 
 ### 5.2 엔화 투자 관리
 
@@ -149,99 +131,86 @@ flowchart TD
 
 ### 5.3 경제 뉴스 ETL 파이프라인
 
-```mermaid
-flowchart LR
-    A[Official RSS] --> B[HTTP and RSS Parsing]
-    B --> C[Economic Keyword Filter]
-    C --> D[Normalization]
-    D --> E[7-day Window Check]
-    E --> F{Normalized URL Exists?}
-    F -->|No| G[Insert News]
-    F -->|Yes| H[Keep Existing News]
-    G --> I[(SQLite)]
-    H --> I
-    I --> J[News Page and Dashboard]
-```
+- **Extract:** 공식 RSS 요청, 응답 크기·타임아웃 제한, 제공처별 오류 처리
+- **Transform:** 경제 키워드 필터링, HTML 및 추적용 URL 파라미터 제거, 날짜 정규화
+- **Load:** 최근 30일 수집 범위 검사, URL Unique 제약과 `get_or_create()`를 통한 중복 방지
+- 동일 URL 재수집 시 기존 AI 분석 결과 유지, 저장 단위 실패 격리
+- 뉴스 출처·분석 상태·날짜 필터, 페이지네이션, 원문 링크 제공
 
-- **Extract:** HTTP 요청 타임아웃, 응답 크기 제한, RSS 파싱 및 제공처별 장애 처리
-- **Transform:** 통화정책·외환·물가·경제성장·고용·금융시장 키워드, 비경제 공지 제외, HTML 제거, URL 추적 파라미터 제거, UTC 날짜 정규화
-- **Load:** 최근 7일 수집 범위 검사, `source_url` Unique 제약조건 및 `get_or_create()`를 사용한 개별 트랜잭션 저장
-- 발행일을 확인할 수 없는 항목은 현재 정책상 저장 가능하며 UI에서 발행일 미확인으로 표시합니다. 미래 발행일은 제외합니다.
-- 동일 URL을 재수집해도 기존 AI 분석 결과를 변경하지 않습니다. 다른 URL의 동일 기사는 별도로 저장될 수 있습니다.
-- RSS 수집·전처리를 DB 트랜잭션 밖에서 수행하고 저장 단위로 실패를 격리합니다.
-- 전체 뉴스 통계, 기관·분석 상태 필터, 10건 단위 페이지네이션, 대시보드 최근 5건, 공식 원문 링크를 제공합니다.
-- 이용 허용 범위 미확인 뉴스는 `SKIPPED`로 저장하며 `COMPLETED` 뉴스만 실제 분석 결과를 표시합니다.
-
-### 5.4 AI 개별 뉴스 분석
+### 5.4 Gemini 기반 뉴스 분석
 
 ```mermaid
 flowchart LR
-    A[Stored News] --> B{Source and URL Policy}
-    B -->|Eligible| C[Official Article Extraction]
-    B -->|Excluded| D[SKIPPED]
-    C --> E[Prompt and Budget Reservation]
-    E --> F[Gemini Structured Response]
-    F --> G[Pydantic Validation]
-    G --> H[Atomic News Update]
-    H --> I[(SQLite)]
+    A[저장된 뉴스] --> B{기관 및 원문 정책 검증}
+    B -->|허용| C[HTML / PDF 본문 추출 및 정규화]
+    B -->|제외| D[SKIPPED]
+    C --> E[프롬프트 구성 및 AI 요청 예산 예약]
+    E --> F[Gemini 구조화 응답]
+    F --> G[Pydantic 검증]
+    G --> H[(분석 결과 저장)]
 ```
 
-- 현재 AI 원문 처리 범위는 정책 검사를 통과한 미국 연준 통화정책 발표 및 개별 허용 연설로 제한합니다. BOJ는 메타데이터 중심으로 취급하며 BOK/BLS는 비활성 상태입니다. 코드의 URL 검사나 원문 권리 표시 검사는 이용 허가 자체를 보장하지 않습니다.
-- `article_client.py`는 HTTPS 공식 호스트, 허용 경로, 응답 크기 및 콘텐츠 형식을 검증하고 본문을 추출합니다. 자동 Redirect를 허용하지 않습니다.
-- `prompts.py`는 한국어 제목·요약, 경제 분야, 키워드, 원화 대비 엔화 영향, 판단 근거, 주요 이벤트 여부 및 날짜를 구조화합니다. 원문에 없는 사실을 임의로 추론하지 않도록 지시합니다.
-- `ai_schemas.py`는 Pydantic으로 필수 필드, 타입, 허용 분류 및 길이를 검증합니다. 응답 형식 검증이 경제적 정확성을 보장하는 것은 아닙니다.
-- `ai_client.py`는 Gemini SDK 호출, JSON 검증, 타임아웃, 제한된 일시적 오류 재시도 및 요청 결과 로깅을 담당합니다.
-- `analysis_services.py`는 최근 7일 내 대상 또는 지정된 브리핑 기간의 대상을 조회하고 한 실행당 최대 5건을 분석합니다. 완료된 뉴스는 반복 분석하지 않으며 실패 건은 명시적 재시도 옵션을 사용합니다.
-- API 예산은 KST 날짜 기준 내부 예약량 최대 12회이며, 개별 뉴스에 최대 10회를 배정하고 브리핑용 2회를 남깁니다. 작업당 최대 시도 횟수 2회를 사전 예약합니다. 실제 API 호출 수나 제공처의 무료 한도와 동일한 수치가 아닙니다.
-- 공유 FileLock과 DB의 원자적 예산 증가를 이용해 로컬 실행 간 충돌과 예산 초과를 완화합니다.
+- 미국 연준 통화정책 발표 및 허용된 연설을 분석합니다. BOJ·BOK는 별도의 원문 이용 정책 및 환경변수(`BOJ_AI_ENABLED`, `BOK_AI_ENABLED`)로 분석 범위를 제어합니다. 기본값은 false이며 수집 활성 여부와는 별개입니다.
+- 공식 호스트·경로, 콘텐츠 형식 및 응답 크기를 검증하고 HTML 또는 PDF 본문을 추출합니다.
+- 일반 기사 본문은 최대 35,000자, PDF 본문은 최대 80,000자, AI 전체 입력 길이는 최대 100,000자로 제한합니다.
+- 한국어 제목, 요약, 주요 키워드, 경제 분야, 엔화 영향 및 판단 근거, 주요 이벤트 정보를 구조화하여 저장합니다.
+- Pydantic으로 필수 필드, 타입 및 허용 분류를 검증합니다. 형식 검증이 경제적 정확성을 보장하는 것은 아닙니다.
+- 한 실행당 최대 5건 분석, KST 날짜 기준 내부 요청 예산 12회(개별 뉴스 10회, 브리핑용 2회), 작업당 최대 2회 시도 예약을 적용합니다. 이는 실제 API 호출 횟수 또는 제공처 한도와 다른 내부 예산입니다.
+- FileLock 및 DB의 원자적 예산 갱신, 중복 분석 방지와 실패 건 명시적 재시도를 적용합니다.
 
 | 영향 분류 | 의미 |
 |---|---|
 | STRONG | 원화 대비 엔화 강세 요인 |
 | WEAK | 원화 대비 엔화 약세 요인 |
 | NEUTRAL | 상대적 영향이 중립적이라는 판단 |
-| UNCERTAIN | 상대적 방향을 판단할 근거 부족 |
+| UNCERTAIN | 방향을 판단할 근거 부족 |
 
-### 5.5 일별 AI 브리핑 및 사용자 화면
+### 5.5 일일 AI 경제 브리핑
 
-- 매일 09:00 KST에 종료되는 직전 24시간의 뉴스 중 분석 가능한 자료를 종합합니다. 기간은 시작 포함, 종료 제외입니다.
-- 분석 완료 뉴스가 한 건 이상이면 미완료 자료가 있더라도 브리핑을 생성합니다. 생성 시점의 미반영 뉴스 목록과 상태(미완료/제외)를 저장하여 상세 화면에 표시합니다. 완료 뉴스가 없고 미완료 뉴스만 있으면 `INCOMPLETE_NEWS`, 분석 대상이 없으면 `NO_NEWS`로 종료합니다. 자동 수집 실패 및 DB 오류에 대한 기존 보호 조건은 유지합니다.
-- 날짜별 Unique 제약조건, 저장 전 스냅샷 재검사, 트랜잭션 및 News M:N 관계를 사용합니다. 기존 날짜에 대해 `ALREADY_EXISTS`를 반환하며 불필요한 재생성을 방지합니다. `--regenerate` 옵션을 명시한 경우만 갱신하고, 재생성 실패 시 기존 브리핑을 보존합니다.
-- 오늘의 브리핑과 가장 최근 생성 브리핑을 분리하여 과거 브리핑이 오늘 자료로 표시되지 않도록 합니다. 오전 9시 이전에는 당일 브리핑이 아직 없을 수 있습니다.
-- 뉴스 페이지, 대시보드, 날짜별 히스토리 및 상세 화면은 저장된 결과를 조회합니다. 화면 조회 시 Gemini를 호출하지 않습니다.
-- 8종의 640×360 WebP 분류별 대표 이미지를 정적 파일로 제공합니다. 분석 완료 및 허용된 뉴스에 해당 분류 이미지를 적용하고, 나머지는 기본 이미지를 사용합니다. 실제 현장 사진이 아닙니다. Template Filter와 공통 HTML 컴포넌트로 재사용하며 기존 환율 JavaScript는 유지합니다.
-- 통계는 저장된 분석 결과의 분류별 건수이며 환율 상승·하락 확률이 아닙니다.
+- 매일 09:00 KST에 종료되는 직전 24시간의 AI 분석 완료 뉴스를 종합합니다.
+- 분석 완료 뉴스가 1건 이상이면 미완료 뉴스가 있더라도 브리핑을 생성합니다. 미반영 뉴스와 당시 분석 상태를 별도로 저장하고 상세 화면에 표시합니다.
+- 날짜별 Unique 제약조건 및 저장 전 스냅샷 재검사를 사용합니다.
+- 기존 브리핑은 중복 생성하지 않으며, 명시적으로 재생성한 경우만 갱신합니다. 실패 시 기존 브리핑을 보존합니다.
+- 오늘의 브리핑, 최근 브리핑, 날짜별 히스토리 및 상세 결과를 제공하며 화면 조회 시 AI API를 호출하지 않습니다.
+- 영향별 집계는 뉴스 분류 건수이며 환율 상승·하락 확률을 의미하지 않습니다.
 
-### 5.6 스케줄러와 데이터 일관성
+### 5.6 환율 통계 분석 및 시각화
 
-환율과 뉴스 스케줄러는 별도 프로세스에서 실행합니다. 각 스케줄러는 APScheduler `BlockingScheduler`, 단일 작업 스레드, `max_instances=1`, `coalesce=True`를 사용합니다. RSS 작업은 5분, 일별 AI 작업은 1시간의 실행 지연 허용 시간을 설정하고 실행 전후 DB 연결을 정리합니다. `max_instances`는 프로세스 내부 제한이므로 동일 스케줄러를 여러 개 실행하지 않습니다.
-
-### 5.7 환율 통계 분석 (DAY 08)
-
-기존 `DailyExchangeRate`의 Frankfurter 기준 환율을 읽기 전용으로 조회하며, 한국 시간 기준 전일까지의 데이터를 사용합니다. 1m/3m/6m/1y/5y 기간을 지원하고 기본 기간은 1y입니다. 기존 `get_chart_period()`를 재사용하여 달력 기준 기간 계산을 통일합니다. 포트폴리오의 금융 계산은 Decimal을 유지하며 통계 연산에만 float64를 사용합니다.
+Frankfurter 일별 기준 환율을 기반으로 선택 기간의 분석 결과를 제공하며, 금융 계산에는 Decimal, 통계 계산에는 float64를 사용합니다.
 
 | 분석 | 구현 기준 |
 |---|---|
-| 데이터 품질 | 날짜 오름차순, 중복 날짜 오류, 비정상 날짜·환율 제외 및 집계, 미관측 날짜 보고, 보간하지 않음 |
-| 기술통계 | 평균·중앙값·최소·최대·범위, 표본분산 및 표준편차(ddof=1), 선형 사분위수·IQR, 보정 왜도와 초과첨도 |
-| 이동평균 | 최근 5/20/60개 실제 저장 관측값의 단순 평균, 선행 최대 59개 |
-| 수익률 | 직전 관측값 대비 단순·로그 수익률(%), 기간 최초 환율 기준 누적 변화율 |
-| 변동성 | 로그 수익률 표본표준편차, 20/60개 이동 변동성, sqrt(252) 연율화 가정, 선행 최대 60개 |
-| 분포 | Sturges 방식 히스토그램(최대 30구간), Tukey 1.5 IQR 상자그림 및 이상치 후보 보존 |
-| 자기상관 | NumPy 내적 기반 ACF, 환율 수준 및 기간 내부 로그 수익률, 최대 Lag 30 |
-| 경제 이벤트 | AI 분석 완료 및 허용된 주요 뉴스의 event_date 기반 전후 관측 환율 연결 |
+| 데이터 품질 | 날짜 정렬, 중복 및 비정상 데이터 검증, 미관측 날짜 확인 |
+| 기술통계 | 평균·중앙값·최저·최고, 표본분산·표준편차, 사분위수 등 |
+| 이동평균 | 5·20·60개 실제 관측값 기반 단순이동평균 |
+| 환율 변화율 | 직전 관측값 대비 단순·로그 수익률 및 기간 누적 변화율 |
+| 변동성 | 로그 수익률 표본표준편차, 20·60개 이동 변동성, 연속 일별 관측 기준 sqrt(365) 연율화 |
+| 분포 및 이상치 | 히스토그램과 Tukey 1.5 IQR 상자그림, 이상치 후보 표시 |
+| 경제 이벤트 | AI 분석 완료 주요 뉴스의 이벤트 날짜 전후 관측 환율 및 변화율 비교 |
 
-선행 관측값(Warm-up)은 이동 계산에만 포함하고 선택 기간의 기술통계, 누적 변화율, 기간 수익률 요약과 분포·ACF에는 포함하지 않습니다. 첫 관측일의 단순/로그 수익률은 선행 관측값을 사용할 수 있습니다. 계산 불가 값은 JSON null로 변환합니다.
+- 이동 계산에는 선행 관측값을 활용하지만 선택 기간 기술통계에는 포함하지 않습니다.
+- 날짜 간격이 불연속인 로그 수익률은 일별 이동 변동성 계산에서 제외하며, 불규칙한 기간 수익률은 임의로 연율화하지 않습니다.
+- 주요 경제 이벤트 전후 최대 7일 이내 관측 환율을 연결하며, 환율과 뉴스 사이의 인과관계를 단정하지 않습니다.
+- ACF(자기상관) 계산은 내부 통계 서비스에 포함되어 있습니다.
+- 통계 분석은 과거 데이터의 해석을 위한 것으로 미래 환율을 예측하는 기능이 아닙니다.
 
-경제 이벤트는 뉴스 기반이며 환율 급등락을 자동 탐지하는 기능이 아닙니다. 실제 이벤트 날짜를 변경하지 않고 선택 기간 내부의 직전·당일·직후 관측값을 비교합니다. 전후 각각 최대 7일 이내만 연결하고, 관측값이 없다면 null로 표시합니다. 이분 탐색을 사용하여 날짜 검색 부분을 이벤트당 O(log N)으로 처리합니다. 저장된 AI 요약과 HTTP(S) 원문 링크를 제공하며 뉴스와 환율 변화의 인과관계를 주장하지 않습니다.
+## 6. 트러블슈팅 및 개선 사례
 
-`GET /analytics/api/overview/?period=1y`는 통합 Service에서 선택 기간과 선행 데이터를 한 번씩 조회하고 공유합니다. 뉴스 조회를 포함한 Service 목표는 3개 조회 쿼리이며, 인증 쿼리는 별도입니다. API는 인증, GET 제한, 캐시 방지, 오류 응답 및 유한 JSON 값 변환을 적용합니다. 실제 쿼리 수는 로컬 검증 결과에 따릅니다.
+### 미분석 뉴스로 인한 일일 AI 브리핑 생성 중단
 
-`/analytics/`는 기술통계 카드, 환율·이동평균, 관측일별 수익률, 누적 변화율, 이동 변동성, 히스토그램, SVG 상자그림, 환율 및 로그 수익률 ACF, 이벤트 상세 및 품질 보고서를 제공합니다. Chart.js를 재사용하며 로그 수익률 계열은 초기 숨김 상태로 범례 클릭 시 표시할 수 있습니다. 기간 변경 시 이전 요청을 취소하고 기존 차트 객체를 정리합니다. 신규 CSS는 `.an-page` 범위에 적용합니다.
+- **문제:** 분석 미완료 뉴스가 존재하면 분석 완료 뉴스가 있어도 전체 브리핑 생성이 중단됨.
+- **원인:** 분석 기간의 모든 대상 뉴스에 대한 분석 완료를 요구하는 생성 조건.
+- **해결:** 분석 완료 뉴스가 1건 이상이면 생성하도록 변경하고, 미반영 뉴스와 분석 상태를 별도로 저장·조회하도록 개선. 추가 분석 후 기존 브리핑을 갱신할 수 있는 재생성 기능을 구현.
+- **결과:** 완료 뉴스 2건, 미완료 뉴스 1건의 동일 조건에서도 브리핑 생성 및 미반영 뉴스 조회 가능.
 
-**제약:** 1년 조회 화면에는 366개 달력일 데이터가 표시되었습니다. 주말 값의 실제 관측 여부·반복 또는 공급자 집계 특성은 확인 대기입니다. 현재 sqrt(252)는 명시된 가정이며 DAY 09에서 관측 주기와 함께 재검토합니다. ACF만으로 정상성 또는 예측 가능성을 확정하지 않습니다. 과거 뉴스 수집 범위가 제한되어 전체 5년의 이벤트를 포괄하지 않습니다.
+### 일본은행(BOJ) 보고서 PDF 본문 추출 오류
 
-## 6. 데이터베이스 설계
+- **문제:** 단칸(Tankan) 보고서의 추출 본문이 369,974자로 증가하여 기존 일반 기사 길이 제한(35,000자)을 초과하고 `AIArticlePolicyError`가 발생.
+- **원인:** 시각적 배치 기준 텍스트 정렬(`sort=True`) 및 표·공백이 많은 PDF의 특성, 정규화 부족.
+- **해결:** `sort=False`로 변경, `normalize_pdf_text()`로 불필요한 공백·줄바꿈 정규화, 표 처리 및 PDF 전용 길이 제한(80,000자) 적용.
+- **결과:** 일반 기사에 대한 35,000자 제한을 유지하면서 PDF 입력 전처리 및 별도 길이 정책을 적용하도록 개선.
+
+## 7. 데이터베이스 설계
 
 ```mermaid
 erDiagram
@@ -318,102 +287,33 @@ erDiagram
 
 뉴스 분석 상태: `PENDING`, `COMPLETED`, `FAILED`, `SKIPPED`. 엔화 영향 분류: `STRONG`, `WEAK`, `NEUTRAL`, `UNCERTAIN`. 분석 이전 `UNCERTAIN`은 초기값이며 실제 AI 판단으로 집계하지 않습니다.
 
-## 7. 프로젝트 구조
+## 8. 프로젝트 구조
 
 ```text
 JPY-Insight/
-├── accounts/                 # 사용자 인증 및 체험 계정
-├── dashboard/                # 통합 대시보드
-├── exchange/                 # 환율 수집, 조회 및 자동화
-│   ├── clients/
-│   ├── management/commands/
-│   ├── models.py
-│   ├── services.py
-│   └── views.py
-├── portfolio/                # 거래 관리 및 금융 계산
-│   ├── forms.py
-│   ├── models.py
-│   ├── services.py
-│   ├── presentation.py
-│   └── views.py
-├── news/                     # 경제 뉴스 ETL, AI 분석 및 조회
-│   ├── management/commands/
-│   │   ├── collect_news.py
-│   │   ├── analyze_news.py
-│   │   ├── generate_briefing.py
-│   │   └── run_news_scheduler.py
-│   ├── clients.py
-│   ├── constants.py
-│   ├── exceptions.py
-│   ├── filters.py
-│   ├── normalizers.py
-│   ├── models.py
-│   ├── services.py
-│   ├── scheduler.py
-│   ├── ai_schemas.py
-│   ├── prompts.py
-│   ├── ai_client.py
-│   ├── ai_budget.py
-│   ├── article_client.py
-│   ├── analysis_services.py
-│   ├── briefing_services.py
-│   ├── briefing_queries.py
-│   ├── briefing_views.py
-│   ├── templatetags/news_thumbnail.py
-│   ├── views.py
-│   └── test_*.py
-├── analytics/                # 환율 통계 분석 (예측 예정)
-│   ├── constants.py
-│   ├── exceptions.py
-│   ├── data_loader.py
-│   ├── preprocessing.py
-│   ├── descriptive.py
-│   ├── moving_average.py
-│   ├── returns.py
-│   ├── volatility.py
-│   ├── distribution.py
-│   ├── autocorrelation.py
-│   ├── events.py
-│   ├── services.py
-│   ├── views.py
-│   ├── urls.py
-│   └── test_*.py
-├── alerts/                   # 목표 환율 알림 (예정)
-├── config/                   # Django 설정 및 URL
-├── templates/
-│   ├── accounts/
-│   ├── dashboard/
-│   ├── portfolio/
-│   ├── news/
-│   │   ├── index.html
-│   │   ├── recent.html
-│   │   ├── briefing.html
-│   │   ├── briefing_stats.html
-│   │   ├── briefing_history.html
-│   │   ├── briefing_detail.html
-│   │   └── thumbnail.html
-│   ├── analytics/index.html
-│   └── base.html
-├── static/
-│   ├── css/style.css
-│   ├── js/dashboard.js
-│   ├── js/analytics.js
-│   └── images/news/          # WebP 8종
-├── scripts/check_analytics_environment.py  # 분석 환경 검증용
+├── accounts/      # 사용자 인증 및 체험 계정
+├── dashboard/     # 통합 대시보드
+├── exchange/      # 환율 수집·조회·자동화
+├── portfolio/     # 투자 거래 및 금융 계산
+├── news/          # RSS 수집·HTML/PDF 처리·AI 분석·브리핑
+├── analytics/     # 환율 통계 분석
+├── forecast/      # ARIMA 예측 실험 및 테스트 (웹 기능 비활성화)
+├── alerts/        # 목표 환율 알림 확장용 (미제공)
+├── config/        # Django 설정 및 URL
+├── templates/     # 화면 템플릿
+├── static/        # CSS, JavaScript, 이미지
+├── scripts/       # 분석 환경 및 예측 검증 스크립트
 ├── .env.example
-├── .gitignore
 ├── manage.py
 ├── requirements.txt
 └── README.md
 ```
 
-주요 파일만 표시했으며 Migration, 초기화 파일 및 기타 테스트 파일은 일부 생략했습니다.
-
-## 8. 설치 및 실행 (Windows PowerShell)
+## 9. 설치 및 실행 (Windows PowerShell)
 
 저장소를 내려받아 `manage.py`가 있는 프로젝트 루트에서 실행합니다.
 
-### 8.1 가상환경 및 의존성
+### 9.1 가상환경 및 의존성
 
 ```powershell
 python -m venv .venv
@@ -422,13 +322,13 @@ python -m pip install -r requirements.txt
 python -m pip check
 ```
 
-### 8.2 환경변수
+### 9.2 환경변수
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-`.env.example`의 변수명을 유지한 채 `.env`에 실제 설정값을 입력합니다. `DJANGO_SECRET_KEY`는 필수이며 `DJANGO_DEBUG=True`는 로컬 개발에서만 사용합니다. Twelve Data API 키는 시장 환율 수집에 필요합니다. AI 분석에는 `GEMINI_API_KEY`, `GEMINI_MODEL`을 설정합니다. 실제 테스트 모델은 `gemini-3.1-flash-lite`였으며 사용 가능한 모델은 계정과 제공처 정책에 따라 확인합니다. 이메일 설정은 알림 구현 단계에서 사용합니다. Frankfurter 및 현재 활성 RSS는 별도 API 키 없이 접근합니다.
+`.env.example`의 변수명을 유지한 채 `.env`에 실제 설정값을 입력합니다. `DJANGO_SECRET_KEY`는 필수이며 `DJANGO_DEBUG=True`는 로컬 개발에서만 사용합니다. Twelve Data API 키는 시장 환율 수집에 필요합니다. AI 분석에는 `GEMINI_API_KEY`, `GEMINI_MODEL`을 설정합니다. 실제 테스트 모델은 `gemini-3.1-flash-lite`였으며 사용 가능한 모델은 계정과 제공처 정책에 따라 확인합니다. Frankfurter 및 현재 활성 RSS는 별도 API 키 없이 접근합니다. BOJ/BOK의 AI 원문 분석은 기본 비활성화이며 원문 이용 정책을 확인한 경우에만 해당 환경변수를 설정합니다. 이메일 설정은 현재 서비스 범위에서 사용하지 않습니다.
 
 개발용 Django 비밀키 생성:
 
@@ -438,7 +338,7 @@ python -c "from django.core.management.utils import get_random_secret_key; print
 
 실제 비밀키 및 API 키는 GitHub에 올리지 않습니다.
 
-### 8.3 DB 초기화 및 체험 계정
+### 9.3 DB 초기화 및 체험 계정
 
 ```powershell
 python manage.py migrate
@@ -452,7 +352,7 @@ python manage.py create_demo_user
 python manage.py createsuperuser
 ```
 
-### 8.4 최초 데이터 수집
+### 9.4 최초 데이터 수집
 
 ```powershell
 python manage.py collect_daily_rates --years 5
@@ -462,7 +362,7 @@ python manage.py collect_news
 
 외부 API 호출은 네트워크 상태 및 제공자의 이용 한도에 영향을 받습니다. 과거 환율 수집은 기본 5년 또는 `--years 1` 등으로 기간을 지정할 수 있습니다.
 
-### 8.5 프로젝트 실행
+### 9.5 프로젝트 실행
 
 VS Code에서 터미널 3개를 열고 각각 가상환경을 활성화한 뒤 실행합니다.
 
@@ -478,7 +378,7 @@ VS Code에서 터미널 3개를 열고 각각 가상환경을 활성화한 뒤 �
 
 각 프로세스는 Ctrl+C로 종료합니다. Windows/Python 3.13 환경에서 뉴스 스케줄러의 종료 지연이 관찰되었으며, 개선은 보류 중입니다. PC 종료 또는 절전 상태에서는 자동 수집이 중단됩니다.
 
-## 9. 수동 실행 명령어
+## 10. 수동 실행 명령어
 
 ```powershell
 # 최근 1년 일별 환율
@@ -515,15 +415,17 @@ python manage.py generate_briefing --date 2026-12-16
 python manage.py generate_briefing --date 2026-12-16 --regenerate
 ```
 
-실패 뉴스 재분석은 `analyze_news --retry-failed` 옵션으로 명시적으로 실행합니다. 날짜 지정은 종료된 분석 기간에 한하며 개별 분석의 최근 7일 제한 및 일별 예산을 적용합니다. AI 명령은 실제 외부 호출을 발생시킬 수 있습니다.
+실패 뉴스 재분석은 `analyze_news --retry-failed` 옵션으로 명시적으로 실행합니다. 날짜 지정은 종료된 분석 기간에 한하며 개별 분석의 최근 30일 제한 및 일별 예산을 적용합니다. AI 명령은 실제 외부 호출을 발생시킬 수 있습니다.
 
 뉴스 명령어는 미등록·비활성 제공처 입력, RSS 실패 및 부분 DB 저장 실패 시 오류 종료합니다. 정상적으로 저장된 데이터는 유지됩니다.
 
-## 10. 주요 URL 및 내부 API
+## 11. 주요 URL 및 내부 API
 
 | Method | URL | 설명 |
 |---|---|---|
 | GET | `/` | 통합 대시보드 |
+| GET | `/exchange/` | 환율 조회 및 환산 계산기 |
+| GET | `/exchange/api/short-history/?period=1d` | 1일·1주 환율 추이 |
 | GET | `/portfolio/` | 투자 거래 목록 |
 | GET | `/news/` | 오늘의 브리핑, 뉴스 목록, source/status/page 필터 |
 | GET | `/news/briefings/` | 브리핑 히스토리, 페이지당 10건 |
@@ -540,7 +442,9 @@ python manage.py generate_briefing --date 2026-12-16 --regenerate
 
 사용자용 페이지와 내부 API는 인증이 필요합니다. 뉴스와 환율은 공통 데이터이며 투자 기록은 로그인 사용자별로 분리합니다.
 
-## 11. 실제 구현 결과
+## 12. 개발 과정의 실제 검증 기록
+
+아래는 개발 중 기록한 당시 실행 결과이며, 현재 데이터 건수나 평균 성능을 의미하지 않습니다.
 
 ### 경제 뉴스 수집 검증 (2026-12-15 KST)
 
@@ -562,7 +466,7 @@ python manage.py generate_briefing --date 2026-12-16 --regenerate
 - 23:50:03 KST 스케줄러 최초 실행에서 활성 RSS 3개 모두 성공
 - 뉴스 목록 및 대시보드 최근 뉴스 UI 표시 확인, 공통 카드 높이 문제 수정
 
-감소율은 정책에 따른 처리량 감소 지표이며 뉴스 선별 정확도나 AI 분석 정확도를 의미하지 않습니다. 실제 30분 반복 실행은 별도 검증이 필요합니다.
+감소율은 정책에 따른 처리량 감소 지표이며 뉴스 선별 정확도나 AI 분석 정확도를 의미하지 않습니다. 당시 3개 피드 구성에서 수행한 검증이며, 현재 5개 피드 구성의 최신 집계와 구분합니다.
 
 ### AI 분석 및 브리핑 실제 실행 (2026-12-16 KST)
 
@@ -582,101 +486,44 @@ python manage.py generate_briefing --date 2026-12-16 --regenerate
 - 저장된 분석 뉴스 1건, 강세 0 / 약세 0 / 중립 1 / 불확실 0, 미완료 0건.
 - 수동 `run_daily_ai_job()` 재실행: RSS 3개 성공, 72건 수신, 7건 중복, DB 오류 0, `ALREADY_EXISTS`, 추가 AI 호출 0건.
 - 실제 대시보드의 최근 뉴스 5건에서 카테고리별 이미지 및 기본 이미지 표시 확인.
-- AI 내용의 원문 대조 검증, 실제 오전 9시 예약 실행, 히스토리·상세·모바일 최종 검증은 별도로 필요합니다.
+- AI 내용의 원문 대조 및 예약 실행은 별도 검증이 필요한 항목입니다.
 
-### 환율 통계 분석 화면 검증 (2026-12-16 KST)
+## 13. 자동화 테스트
 
-사용자가 제공한 1년 조회 화면의 값입니다. 실제 DB 원본 및 제공자 데이터의 독립 검증은 수행하지 않았습니다.
+개발 중 작성한 Django 앱 테스트를 최종 서비스 제공 범위와 예측 실험 범위로 분리하여 관리합니다.
 
-| 항목 | 화면 표시 값 |
+| 범위 | 테스트 수 |
 |---|---:|
-| 조회 기간 | 2025-12-15 ~ 2026-12-15 |
-| 유효 관측값 | 366 |
-| 평균 환율 | 905.9402원 |
-| 중앙값 | 927원 |
-| 최저 / 최고 | 819.06원 / 963.3원 |
-| 기간 변화율 | -13.1264% |
-| 표본표준편차 | 42.0255원 |
-| 표본분산 | 1,766.1429원² |
-| Q1 / Q3 | 865.4325원 / 940.9125원 |
-| IQR | 75.48원 |
-| 왜도 / 초과첨도 | -0.6141 / -1.1181 |
-| 기간 내부 로그 수익률 표준편차 | 0.3085% |
-| 연율화 변동성 (252 가정) | 4.8976% |
-| IQR 이상치 후보 | 0건 |
-| 이벤트 뉴스 / 전후 비교 가능 | 2건 / 2건 |
-| 유효 선행 관측값 | 60건 |
+| 최종 서비스 활성 기능 (accounts, dashboard, exchange, portfolio, news, analytics) | 641 |
+| ARIMA 예측 관련 테스트 (forecast) | 214 |
+| 전체 개발 과정의 Django 앱 테스트 | 855 |
 
-8개 분석 그래프, 이벤트 AI 요약과 전후 환율, 품질 보고서 출력이 화면에서 확인되었습니다. 실제 뉴스 요약의 원문 정확성, 모든 기간의 수치 일관성 검사 PASS 출력, 주말 데이터 특성 및 버튼·모바일 동작은 별도 확인 대상으로 남겨 둡니다.
-
-## 12. 자동화 테스트
-
-| 범위 | 테스트 수 | 확인 상태 |
-|---|---:|---|
-| DAY 02 | 21 | 통과 확인 |
-| DAY 03 | 65 | 통과 확인 |
-| DAY 04 | 96 | 통과 확인 |
-| DAY 05 | 142 | 141 통과, 1 Skip |
-| DAY 06 누적 | 221 | 이후 STEP 09 전체 회귀에 포함 |
-| DAY 07 STEP 09 누적 | 330 | 사용자 실행 결과 OK |
-| STEP 10 브리핑 View | 14 | 최종 실행 결과 확인 대기 |
-| STEP 11 AI 통합 | 1 | 최종 실행 결과 확인 대기 |
-| STEP 10-1 썸네일 | 6 | 6/6 통과 (0.010초) |
-| DAY 07 기준 | 351 | 당시 직접 결과 미확인, DAY 08 이후 전체 회귀에 포함 |
-| DAY 08 STEP 03 | +13 / 364 | 사용자 OK 확인 |
-| STEP 04 | +13 / 377 | 사용자 OK 확인 |
-| STEP 05 | +16 / 393 | 사용자 OK 확인 |
-| STEP 06 | +20 / 413 | 사용자 OK 확인 |
-| STEP 07 | +20 / 433 | 사용자 OK 확인 |
-| STEP 08 | +15 / 448 | 단독 누적 결과 미확인, 이후 464 회귀에 포함 |
-| STEP 09 | +16 / 464 | 사용자 OK 확인 |
-| STEP 10 | +4 / 468 | 사용자 OK 확인 |
-| STEP 11 최종 | 468 | 사용자 OK 확인 (별도 skip 수 미확인) |
+위 숫자는 개발 과정에서 집계한 테스트 수입니다. 수동 검증 스크립트는 포함하지 않으며, 최종 서비스 범위의 테스트와 비활성화된 예측 실험의 테스트를 구분합니다. 최신 테스트 실행 결과는 다음 명령으로 확인할 수 있습니다.
 
 ```powershell
 python manage.py check
 python manage.py makemigrations --check --dry-run
-python manage.py test news.test_news_thumbnail -v 2
-python manage.py test analytics -v 2
-python manage.py test news.test_briefing_views news.test_ai_integration -v 2
-python manage.py test -v 2
+
+# 최종 서비스 기능 테스트
+python manage.py test accounts dashboard exchange portfolio news analytics -v 2
+
+# 예측 실험 테스트 (웹 기능 활성화와 별개)
+python manage.py test forecast -v 2
 ```
 
-외부 RSS와 AI 요청을 Mock으로 대체한 테스트는 실제 제공처의 요청량을 소모하지 않습니다. Django 테스트 DB와 실제 개발 DB를 분리합니다. 브라우저의 JavaScript 동작과 반응형 UI는 별도 수동 검증이 필요합니다.
+외부 RSS 및 AI 요청을 Mock으로 대체한 테스트는 실제 제공처의 요청량을 소모하지 않습니다. Django 테스트 DB와 실제 개발 DB를 분리하고, 화면 및 반응형 UI는 별도의 수동 검증으로 확인합니다.
 
-## 13. 개발 로드맵
+## 14. 회고 및 향후 개선 방향
 
-| Day | 내용 | 상태 |
-|---|---|---|
-| 01 | 개발 환경 구축 | 완료 |
-| 02 | DB 설계 및 사용자 인증 | 완료 |
-| 03 | 환율 API 연동 및 자동 수집 | 완료 |
-| 04 | 환율 시각화 및 대시보드 | 완료 |
-| 05 | 투자 기록 및 수익률 계산 | 완료 |
-| 06 | 경제 뉴스 자동 수집 및 조회 | 완료 · f86f2e0 |
-| 07 | Gemini 뉴스 분석, 일별 브리핑 및 썸네일 | 구현 · DAY 08 전체 회귀에 포함 |
-| 08 | 환율 통계 분석 및 경제 이벤트 연동 | 구현 · 468개 OK, Git 반영 확인 대기 |
-| 09 | ARIMA 환율 예측 | 예정 |
-| 10 | 예측 모델 평가 및 개선 | 예정 |
-| 11 | 목표 환율 알림 | 선택 기능 · 예정 |
-| 12 | UI/UX 개선 | 예정 |
-| 13 | 통합 테스트 및 리팩토링, 09:00 이후 스케줄러 시작 시 당일 미생성 브리핑 복구 | 예정 |
-| 14 | 최종 포트폴리오 및 문서 정리 | 예정 |
+- **AI 분석 범위:** API 요청량과 뉴스 원문 이용 정책을 고려해 분석 대상을 선정합니다. 향후 분석 우선순위를 세분화하고 예산 사용을 개선할 예정입니다.
+- **경제 이벤트 분석:** 주요 경제 지표를 추가 수집하고 통계적 분석 기법을 확대할 예정입니다.
+- **운영 환경:** 로컬 환경에서 개발했으며 클라우드 배포, 모니터링 및 장기 운영 안정성 검증은 후속 개선 사항입니다.
+- **예측:** ARIMA 모델 학습·평가 및 백테스트 관련 코드와 테스트를 보존하되 현재 웹 서비스에는 제공하지 않습니다.
 
-## 14. 유지보수 및 보안
+## 15. 유지보수 및 주의 사항
 
-- 의존성 추가 또는 버전 변경 후 실행:
-
-```powershell
-python -m pip freeze | Out-File -Encoding utf8 requirements.txt
-python -m pip check
-```
-
-- 모델 변경 시 Migration 파일을 생성·적용하고 Git에 포함합니다.
-- `.env`, `.venv/`, `db.sqlite3`, `.ai-analysis.lock` 및 개인정보·API 비밀값은 Git 추적 대상에서 제외합니다.
-- SQLite는 동시 쓰기에 제한이 있습니다. 외부 네트워크 요청 중 DB 트랜잭션을 유지하지 않으며 다중 프로세스의 쓰기 잠금 가능성은 남아 있습니다.
-- RSS 링크를 제공하되 데이터 저장·재사용 및 AI 처리 범위는 제공처 조건을 확인하여 결정합니다. AI 원문 처리는 제한된 공식 연준 자료에 한정하며 BOJ/BOK 등의 추가 이용 범위는 별도 확인합니다. 실제 API 제공자의 데이터 처리 정책도 확인해야 합니다.
-- 외부 API의 요금제 및 요청 한도, 데이터 제공 정책 변경에 따라 수집 설정을 조정해야 합니다.
-- Windows Ctrl+C 종료 지연, PC 종료 중 누락된 스케줄 복구, 실제 30분·오전 9시 예약 실행 검증, 반응형 UI 개선, AI 원문 및 과거 결과 관리 정책은 후속 개발에서 검토합니다. 메모리 기반 스케줄러는 종료 중 누락된 작업을 자동 복구하지 않습니다.
-- DAY 09에서는 데이터 관측 주기(달력일/영업일), 252일 연율화 기준, 학습·검증 기간 분리 및 정상성 검정을 확인합니다.
-- 환율 정보는 제공자의 관측·기준 환율이며 실제 은행 환전 가격과 다를 수 있습니다. AI 분석 및 통계 예측은 참고용으로 실제 환율 방향이나 투자 수익을 보장하지 않습니다.
+- 실제 API 키 및 비밀키, 로컬 DB, 가상환경은 저장소에 포함하지 않습니다.
+- SQLite는 동시 쓰기에 제한이 있으므로 외부 요청 중 DB 트랜잭션을 유지하지 않도록 하고 동일 스케줄러를 여러 개 실행하지 않습니다.
+- 외부 데이터 수집 및 AI 원문 분석은 각 제공처의 이용 조건과 API 제공자의 데이터 처리 정책 범위에서 수행해야 합니다. 코드의 정책 검증만으로 이용 허가가 보장되는 것은 아닙니다.
+- PC 종료 또는 절전 상태에서는 자동 수집이 중단됩니다. 스케줄러 시작 시 당일 브리핑 실행을 지원하지만 모든 과거 누락 작업의 자동 복구를 보장하지 않습니다.
+- 환율은 제공자의 관측·기준 환율로 실제 은행 환전 가격과 다를 수 있습니다. AI 분석과 통계 결과는 참고용이며 향후 환율이나 투자 수익을 보장하지 않습니다.
