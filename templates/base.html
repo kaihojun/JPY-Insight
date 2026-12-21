@@ -108,7 +108,8 @@
                     대시보드
                 </a>
 
-                <a href="{% url 'exchange:index' %}" class="menu-link">
+                <a href="{% url 'exchange:index' %}"
+                class="menu-link {% if request.resolver_match.namespace == 'exchange' %}active{% endif %}">
                     환율 조회
                 </a>
 
