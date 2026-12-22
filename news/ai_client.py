@@ -4,6 +4,7 @@ import time
 from typing import TypeVar
 
 import httpx
+import httpx2
 
 from django.conf import settings
 
@@ -244,19 +245,19 @@ def request_gemini(
 
         raise convert_api_error(error) from None
 
-    except httpx.TimeoutException:
+    except (httpx.TimeoutException, httpx2.TimeoutException):
 
         raise AITimeoutError(
             "Gemini API 요청 시간이 초과되었습니다."
         ) from None
 
-    except httpx.ConnectError:
+    except (httpx.ConnectError, httpx2.ConnectError):
 
         raise AITransientError(
             "Gemini API 연결을 수립하지 못했습니다."
         ) from None
 
-    except httpx.TransportError:
+    except (httpx.TransportError, httpx2.TransportError):
 
         raise AIRequestError(
             "Gemini API 네트워크 통신 오류가 발생했습니다."

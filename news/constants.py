@@ -338,7 +338,7 @@ NEWS_SCHEDULER_MISFIRE_GRACE_TIME = 300
 # Gemini AI 분석 설정
 # ==================================================
 
-AI_REQUEST_TIMEOUT_MS = 30_000
+AI_REQUEST_TIMEOUT_MS = 60_000
 
 AI_MAX_ATTEMPTS = 2
 

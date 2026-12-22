@@ -10,6 +10,7 @@ from datetime import timedelta
 from zoneinfo import ZoneInfo
 
 import httpx
+import httpx2
 from django.conf import settings
 from django.utils import timezone
 from filelock import FileLock, Timeout
@@ -227,9 +228,9 @@ def embed(text, *, query=False):
             )
     except errors.APIError as exc:
         raise convert_api_error(exc) from None
-    except httpx.TimeoutException:
+    except (httpx.TimeoutException, httpx2.TimeoutException):
         raise AITimeoutError("임베딩 요청 시간이 초과되었습니다.") from None
-    except httpx.TransportError:
+    except (httpx.TransportError, httpx2.TransportError):
         raise AIRequestError("임베딩 네트워크 오류가 발생했습니다.") from None
 
     values = response.embeddings[0].values if response.embeddings and len(response.embeddings) == 1 else None
