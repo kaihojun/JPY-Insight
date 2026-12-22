@@ -15,6 +15,7 @@ from news.briefing_services import (
 )
 
 from .services import collect_news
+from . import rag
 
 
 logger = logging.getLogger(__name__)
@@ -97,10 +98,27 @@ def run_news_collection():
 # 일별 AI 뉴스 분석 및 브리핑 자동 실행
 # ==================================================
 
+def run_auto_rag_index():
+    """Bounded, optional incremental indexing; failure must not stop briefing."""
+    if not rag.auto_index_enabled():
+        return {"status": "DISABLED"}
+
+    try:
+        result = rag.index_news(limit=rag.AUTO_INDEX_LIMIT)
+    except Exception as exc:
+        # Even unexpected index errors must not change the already produced
+        # briefing result. Do not log API keys, document data or prompts.
+        logger.warning("RAG 자동 인덱싱 실패: %s", type(exc).__name__)
+        return {"status": "FAILED"}
+
+    logger.info("RAG 자동 인덱싱 완료: %s", result)
+    return {"status": "COMPLETED", **result}
+
+
 def run_daily_ai_job() -> dict:
     """
     최신 뉴스 수집, 개별 AI 분석,
-    일별 브리핑 생성을 순서대로 실행한다.
+    일별 브리핑 생성 및 선택 RAG 인덱싱을 순서대로 실행한다.
     """
 
     result = {
@@ -109,6 +127,7 @@ def run_daily_ai_job() -> dict:
         "collection": None,
         "analysis": None,
         "briefing": None,
+        "rag_index": None,
     }
 
     try:
@@ -184,6 +203,10 @@ def run_daily_ai_job() -> dict:
         result["briefing"] = briefing
 
         result["status"] = briefing["status"]
+
+        # Briefing first: it retains priority over optional embedding calls.
+        # Process eligible backlog too, even if no new analysis was completed.
+        result["rag_index"] = run_auto_rag_index()
 
         return result
 

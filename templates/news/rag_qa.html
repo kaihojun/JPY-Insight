@@ -1,5 +1,16 @@
 {% extends "base.html" %}
 {% block title %}AI 경제 질의응답 | JPY Insight{% endblock %}
+{% block extra_css %}
+<style>
+    .rag-answer-text { line-height: 1.85; overflow-wrap: anywhere; }
+    .rag-answer-text p { margin-bottom: 1rem; }
+    .rag-answer-text p:last-child { margin-bottom: 0; }
+    .rag-citation { display: inline-block; font-weight: 600; text-decoration: none; margin: 0 .1rem; }
+    .rag-citation:hover, .rag-citation:focus-visible { text-decoration: underline; }
+    .rag-source { scroll-margin-top: 90px; }
+    .rag-source:target { border-color: var(--bs-primary) !important; background-color: #f1f7ff; }
+</style>
+{% endblock %}
 {% block content %}
 <div class="mb-4 d-flex flex-wrap justify-content-between align-items-start gap-3">
     <div>
@@ -14,10 +25,32 @@
     {% else %}
         <form method="post" id="rag-form">
             {% csrf_token %}
-            <label for="question" class="form-label fw-semibold">경제 뉴스에 대해 질문하세요</label>
-            <textarea class="form-control mb-3" id="question" name="question" rows="3"
-                      maxlength="{{ max_question_chars }}" required
-                      placeholder="일본은행의 최근 통화정책은 엔화에 어떤 영향을 줄 수 있나요?">{{ question|default:"" }}</textarea>
+
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                <label for="question" class="form-label fw-semibold mb-0">
+                    경제 뉴스에 대해 질문하세요
+                </label>
+
+                {% if rag_budget %}
+                <span class="badge rounded-pill {% if rag_budget.remaining %}text-bg-light{% else %}text-bg-secondary{% endif %}"
+                    id="rag-budget">
+                    오늘 남은 질문 {{ rag_budget.remaining }}/{{ rag_budget.limit }}회
+                </span>
+                {% else %}
+                <span class="small text-muted" id="rag-budget">
+                    남은 질문 횟수 조회 불가
+                </span>
+                {% endif %}
+            </div>
+
+            <textarea class="form-control mb-3"
+                    id="question"
+                    name="question"
+                    rows="3"
+                    maxlength="{{ max_question_chars }}"
+                    required
+                    placeholder="일본은행의 최근 통화정책은 엔화에 어떤 영향을 줄 수 있나요?">{{ question|default:"" }}</textarea>
+
             <div class="mb-3">
                 <div class="small fw-semibold text-muted mb-2">
                     추천 질문
@@ -57,10 +90,48 @@
 
                 </div>
             </div>
-            <button class="btn btn-primary" type="submit" id="rag-submit">AI에게 질문하기</button>
-            <span class="small text-muted ms-2" id="rag-status" role="status"></span>
+
+            <button class="btn btn-primary"
+                    type="submit"
+                    id="rag-submit"
+                    {% if rag_budget and not rag_budget.remaining %}disabled{% endif %}>
+                AI에게 질문하기
+            </button>
+
+            {% if rag_budget and not rag_budget.remaining %}
+            <span class="small text-muted ms-2">
+                오늘의 공용 질문 한도를 모두 사용했습니다.
+            </span>
+            {% endif %}
+
+            <span class="small text-muted ms-2"
+                id="rag-status"
+                role="status"></span>
+
         </form>
-        <p class="small text-muted mt-3 mb-0">검색 대상은 기존 AI 요약 및 영향 분석이며 실시간 검색이나 환율 예측이 아닙니다.</p>
+
+        <div class="bg-primary-subtle border border-primary-subtle rounded-3 p-3 mt-3 small text-primary-emphasis">
+
+            <div class="fw-semibold mb-2">
+                ⓘ AI 질의응답 이용 안내
+            </div>
+
+            <ul class="mb-0 ps-3" style="line-height: 1.8;">
+                <li>
+                    질문 한도는 전체 일반 계정 공용이며
+                    <strong>매일 자정(KST)</strong>에 초기화됩니다.
+                </li>
+                <li>
+                    검색 대상은 기존 AI 요약 및 영향 분석이며
+                    실시간 검색이나 환율 예측이 아닙니다.
+                </li>
+                <li>
+                    최근·최신·요즘 질문은
+                    <strong>최근 30일 이내</strong> 발표된 뉴스만 검색합니다.
+                </li>
+            </ul>
+
+        </div>
     {% endif %}
 </div>
 {% if error %}
@@ -72,16 +143,22 @@
     {% if not result.sufficient_evidence %}
     <div class="alert alert-info mb-0">{{ result.text }}</div>
     {% else %}
-    <div class="mb-3">{{ result.text|linebreaksbr }}</div>
+    <div class="rag-answer-text mb-3">
+        {% for paragraph in answer_display.paragraphs %}
+        <p>{% for part in paragraph %}{% if part.number %}<a class="rag-citation" href="#rag-source-{{ part.number }}" aria-label="참고 뉴스 {{ part.number }}번">[{{ part.number }}]</a>{% else %}{{ part.text|linebreaksbr }}{% endif %}{% endfor %}</p>
+        {% endfor %}
+    </div>
     <hr>
     <h5 class="fw-bold">답변에 사용된 뉴스</h5>
-    {% for hit in result.sources %}
-        <div class="border rounded p-3 mt-2">
+    {% for source in answer_display.sources %}
+        {% with hit=source.hit %}
+        <div class="rag-source border rounded p-3 mt-2" id="rag-source-{{ source.number }}" tabindex="-1">
             <div class="small text-muted">{{ hit.news.source }} · {{ hit.news.published_at|date:"Y.m.d H:i" }}</div>
-            <div class="fw-semibold">[{{ hit.news.pk }}] {{ hit.news.title_ko|default:hit.news.title }}</div>
+            <div class="fw-semibold">[{{ source.number }}] {{ hit.news.title_ko|default:hit.news.title }}</div>
             <div class="small text-muted mt-1">AI 요약: {{ hit.news.summary|truncatechars:240 }}</div>
             <a class="small d-inline-block mt-2" href="{{ hit.news.source_url }}" target="_blank" rel="noopener noreferrer">뉴스 원문 보기 ↗</a>
         </div>
+        {% endwith %}
     {% endfor %}
     {% endif %}
     <p class="small text-muted mt-3 mb-0">AI 요약·해석을 기반으로 한 참고 정보이며 원문 및 사실 확인이 필요합니다.</p>
@@ -91,7 +168,9 @@
 {% block extra_js %}
 <script>
 document.getElementById('rag-form')?.addEventListener('submit', function () {
-    document.getElementById('rag-submit').disabled = true;
+    const button = document.getElementById('rag-submit');
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
     document.getElementById('rag-status').textContent = '관련 뉴스 검색 및 답변 생성 중...';
 });
 

@@ -123,3 +123,12 @@ def reserve_rag_question():
         raise AIBudgetExceededError(
             "일별 RAG 질문 한도를 초과했습니다."
         )
+
+
+def get_today_rag_usage() -> int:
+    """Read the shared daily reservation count without consuming budget."""
+    return (
+        RAGRequestBudget.objects.filter(day=timezone.localdate(timezone=KST))
+        .values_list("reserved_questions", flat=True).first()
+        or 0
+    )

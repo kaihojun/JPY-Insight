@@ -68,6 +68,11 @@ class DailyAISchedulerTests(SimpleTestCase):
             "news.scheduler.create_daily_briefing"
         )
 
+        self.mock_index = self.start_patch(
+            "news.scheduler.run_auto_rag_index"
+        )
+        self.mock_index.return_value = {"status": "DISABLED"}
+
         self.mock_close_old = self.start_patch(
             "news.scheduler.close_old_connections"
         )
@@ -118,6 +123,8 @@ class DailyAISchedulerTests(SimpleTestCase):
             "briefing",
         )
 
+        manager.attach_mock(self.mock_index, "index")
+
         result = run_daily_ai_job()
 
         self.assertEqual(
@@ -134,6 +141,7 @@ class DailyAISchedulerTests(SimpleTestCase):
                 "collect",
                 "analyze",
                 "briefing",
+                "index",
             ],
         )
 
@@ -206,6 +214,13 @@ class DailyAISchedulerTests(SimpleTestCase):
         self.analysis["stop_reason"] = "DATABASE_ERROR"
         self.assertEqual(run_daily_ai_job()["status"], "ANALYSIS_INCOMPLETE")
         self.mock_briefing.assert_not_called()
+        self.mock_index.assert_not_called()
+
+    def test_index_failure_keeps_briefing_status(self):
+        self.mock_index.return_value = {"status": "FAILED"}
+        result = run_daily_ai_job()
+        self.assertEqual(result["status"], "CREATED")
+        self.assertEqual(result["rag_index"], {"status": "FAILED"})
 
     # 5. 분석 대상 뉴스 없음
     def test_no_news(self):

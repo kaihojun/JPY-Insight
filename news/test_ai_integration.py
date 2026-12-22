@@ -28,6 +28,7 @@ from news.scheduler import (
 )
 
 
+@patch.dict("os.environ", {"JPY_RAG_AUTO_INDEX_ENABLED": "false"})
 class AIPipelineIntegrationTests(TestCase):
 
     def test_full_pipeline_and_idempotency(self):

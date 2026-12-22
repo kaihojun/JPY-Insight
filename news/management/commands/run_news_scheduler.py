@@ -207,7 +207,7 @@ class Command(BaseCommand):
         )
 
         self.stdout.write(
-            "실행 순서: 뉴스 수집 → AI 분석 → 브리핑 생성"
+            "실행 순서: 뉴스 수집 → AI 분석 → 브리핑 생성 → RAG 색인(선택)"
         )
 
         if catch_up:

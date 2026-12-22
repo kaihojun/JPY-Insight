@@ -49,3 +49,4 @@ htmlcov/
 
 # Local RAG vector index
 .rag_index/
+.rag-index.lock

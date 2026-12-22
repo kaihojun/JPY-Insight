@@ -1,6 +1,14 @@
 import os
 import json
-import chromadb
+from datetime import timedelta
+from unittest import skipIf
+
+try:
+    import chromadb
+except ModuleNotFoundError as exc:
+    if exc.name != "chromadb":
+        raise
+    chromadb = None
 
 from uuid import uuid4
 from unittest.mock import patch
@@ -23,6 +31,27 @@ def vector(first=True):
     ] + [0.0] * (rag.DIMENSION - 2)
 
 
+@skipIf(chromadb is None, "선택 의존성 ChromaDB 미설치")
+class RAGClientTests(TestCase):
+    @patch("chromadb.HttpClient")
+    @patch.dict(os.environ, {"JPY_RAG_CHROMA_PORT": "8001"})
+    def test_http_client_uses_shared_local_server(self, client):
+        self.assertEqual(
+            rag.collection(), client.return_value.get_or_create_collection.return_value
+        )
+        self.assertEqual(client.call_args.kwargs["host"], "127.0.0.1")
+        self.assertEqual(client.call_args.kwargs["port"], 8001)
+        kwargs = client.return_value.get_or_create_collection.call_args.kwargs
+        self.assertIsNone(kwargs["embedding_function"])
+        self.assertTrue(kwargs["name"].startswith("jpy_news_v1_"))
+
+    @patch("chromadb.HttpClient", side_effect=ConnectionError)
+    def test_http_server_unavailable_is_rag_error(self, client):
+        with self.assertRaises(rag.RAGError):
+            rag.collection()
+
+
+@skipIf(chromadb is None, "선택 의존성 ChromaDB 미설치")
 class RAGTests(TestCase):
 
     def setUp(self):
@@ -247,6 +276,120 @@ class RAGTests(TestCase):
             }),
         )
 
+        with self.assertRaises(AIResponseError):
+            rag.answer_question("금리")
+
+    @patch("news.rag.embed", return_value=vector())
+    def test_recent_search_prefilters_before_similarity_ranking(self, embedding):
+        now = timezone.now()
+        self.news.published_at = now - timedelta(days=1)
+        self.news.summary = "최근 발표 자료"
+        self.news.save()
+        for i in range(22):
+            self.make_news(f"old{i}", published_at=now - timedelta(days=400))
+        self.make_news("future", published_at=now + timedelta(days=1))
+        self.make_news("undated", published_at=None)
+        recent_vector = [0.8, 0.6] + [0.0] * (rag.DIMENSION - 2)
+        embedding.side_effect = lambda text, **kwargs: (
+            recent_vector if "최근 발표 자료" in text else vector()
+        )
+        rag.index_news()
+        hits = rag.retrieve("최근 금리 정책", rag.collection(), now=now)
+        self.assertEqual([h.news.pk for h in hits], [self.news.pk])
+
+    @patch("news.rag.embed", return_value=vector())
+    @patch("news.rag.request_gemini")
+    def test_recent_question_without_recent_index_never_uses_old_news(self, generate, embedding):
+        now = timezone.now()
+        self.news.published_at = now - timedelta(days=400)
+        self.news.save()
+        rag.index_news()
+        self.make_news("not-indexed", published_at=now)
+        result = rag.answer_question("최근 엔화 약세 요인은?")
+        self.assertFalse(result.sufficient_evidence)
+        self.assertIn("최근 30일", result.text)
+        generate.assert_not_called()
+        self.assertEqual(embedding.call_count, 1)
+        hits = rag.retrieve("과거 금리 정책", rag.collection(), now=now)
+        self.assertEqual([h.news.pk for h in hits], [self.news.pk])
+
+    @patch("news.rag.embed", return_value=vector())
+    def test_recent_cutoff_is_inclusive(self, embedding):
+        now = timezone.now()
+        self.news.published_at = now - timedelta(days=30)
+        self.news.save()
+        self.make_news("outside", published_at=now - timedelta(days=30, seconds=1))
+        rag.index_news()
+        for question in ("최근 금리", "최신 금리", "요즘 금리"):
+            with self.subTest(question=question):
+                hits = rag.retrieve(question, rag.collection(), now=now)
+                self.assertEqual([h.news.pk for h in hits], [self.news.pk])
+
+    @patch("news.rag.embed", return_value=vector())
+    @patch("news.rag.request_gemini")
+    def test_recent_prompt_contains_kst_time_and_only_recent_news(self, generate, embedding):
+        old = self.make_news("older", published_at=timezone.now() - timedelta(days=400))
+        rag.index_news()
+        generate.return_value = SimpleNamespace(
+            candidates=[SimpleNamespace(finish_reason=rag.types.FinishReason.STOP)],
+            text=json.dumps({
+                "answer": f"금리 차이로 영향 가능 [{self.news.pk}]",
+                "sufficient_evidence": True,
+                "source_ids": [self.news.pk],
+            }),
+        )
+        self.assertTrue(rag.answer_question("최근 금리").sufficient_evidence)
+        prompt = json.loads(generate.call_args.kwargs["prompt"])
+        self.assertTrue(prompt["recent_only"])
+        self.assertTrue(prompt["current_time_kst"].endswith("+09:00"))
+        self.assertEqual([n["id"] for n in prompt["news"]], [self.news.pk])
+        self.assertNotIn(old.pk, [n["id"] for n in prompt["news"]])
+
+    @patch("news.rag.embed", return_value=vector())
+    @patch("news.rag.request_gemini")
+    def test_body_citations_must_match_valid_source_ids(self, generate, embedding):
+        rag.index_news()
+        pk = self.news.pk
+        for answer in (
+            f"근거 [{pk}]와 잘못된 출처 [99999]",
+            "인용 번호 누락",
+            f"잘못된 인용 [{pk}, 99999]",
+            f"잘못된 형식 [0{pk}]",
+        ):
+            with self.subTest(answer=answer):
+                generate.return_value = SimpleNamespace(
+                    candidates=[SimpleNamespace(finish_reason=rag.types.FinishReason.STOP)],
+                    text=json.dumps({
+                        "answer": answer,
+                        "sufficient_evidence": True,
+                        "source_ids": [pk],
+                    }),
+                )
+                with self.assertRaises(AIResponseError):
+                    rag.answer_question("금리")
+        generate.return_value = SimpleNamespace(
+            candidates=[SimpleNamespace(finish_reason=rag.types.FinishReason.STOP)],
+            text=json.dumps({
+                "answer": f"금리 정보 [{pk}], 엔화 영향 [{pk}]",
+                "sufficient_evidence": True,
+                "source_ids": [pk],
+            }),
+        )
+        self.assertTrue(rag.answer_question("금리").sufficient_evidence)
+
+    @patch("news.rag.embed", return_value=vector())
+    @patch("news.rag.request_gemini")
+    def test_body_citation_not_listed_in_source_ids_rejected(self, generate, embedding):
+        other = self.make_news("other")
+        rag.index_news()
+        generate.return_value = SimpleNamespace(
+            candidates=[SimpleNamespace(finish_reason=rag.types.FinishReason.STOP)],
+            text=json.dumps({
+                "answer": f"실제 뉴스 [{self.news.pk}][{other.pk}]",
+                "sufficient_evidence": True,
+                "source_ids": [self.news.pk],
+            }),
+        )
         with self.assertRaises(AIResponseError):
             rag.answer_question("금리")
 
