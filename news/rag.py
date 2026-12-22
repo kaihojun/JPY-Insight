@@ -38,6 +38,41 @@ AUTO_INDEX_LIMIT = 5
 INDEX_LOCK_FILENAME = ".rag-index.lock"
 RECENT_TERMS = ("최근", "최신", "요즘")
 CITATION_PATTERN = re.compile(r"\[([1-9][0-9]*)\]")
+BRACKET_PATTERN = re.compile(r"\[([^\[\]]*)\]")
+
+CITATION_GROUP_PATTERN = re.compile(
+    r"\s*[1-9][0-9]*(?:\s*,\s*[1-9][0-9]*)*\s*"
+)
+
+
+def normalize_citations(answer):
+    rest = BRACKET_PATTERN.sub("", answer)
+
+    if "[" in rest or "]" in rest:
+        raise AIResponseError(
+            "AI 답변 본문의 대괄호 형식이 올바르지 않습니다."
+        )
+
+    def normalize(match):
+        content = match.group(1)
+
+        # 숫자가 없는 일반 대괄호는 허용
+        if not re.search(r"\d", content):
+            return match.group(0)
+
+        # 잘못된 숫자 인용 형식 차단
+        if not CITATION_GROUP_PATTERN.fullmatch(content):
+            raise AIResponseError(
+                "AI 답변 본문의 인용 번호가 올바르지 않습니다."
+            )
+
+        # [4, 1] → [4][1]
+        return "".join(
+            f"[{item.strip()}]"
+            for item in content.split(",")
+        )
+
+    return BRACKET_PATTERN.sub(normalize, answer)
 
 INSTRUCTION = """
 저장된 경제 뉴스의 AI 요약과 영향 분석을 이용해 한국어로 답변한다.
@@ -353,9 +388,17 @@ def answer_question(question):
         raise AIResponseError("AI 답변의 참조 뉴스가 올바르지 않습니다.")
     # Each bracketed citation must be a valid, individually formatted source ID.
     # Repeated citations are allowed; missing, extra and malformed ones are rejected.
-    cited = set(CITATION_PATTERN.findall(parsed.answer))
-    rest = CITATION_PATTERN.sub("", parsed.answer)
-    if cited != {str(i) for i in ids} or "[" in rest or "]" in rest:
-        raise AIResponseError("AI 답변 본문의 인용 번호가 올바르지 않습니다.")
-    # Never trust or construct source links from model-generated text.
-    return Answer(parsed.answer, [by_id[i] for i in ids], True)
+    normalized_answer = normalize_citations(parsed.answer)
+
+    cited = set(CITATION_PATTERN.findall(normalized_answer))
+
+    if cited != {str(i) for i in ids}:
+        raise AIResponseError(
+            "AI 답변 본문의 인용 번호가 올바르지 않습니다."
+        )
+
+    return Answer(
+        normalized_answer,
+        [by_id[i] for i in ids],
+        True,
+    )

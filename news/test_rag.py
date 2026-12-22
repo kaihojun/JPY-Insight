@@ -500,3 +500,34 @@ class RAGTests(TestCase):
             ).status_code,
             403,
         )
+
+    @patch("news.rag.embed", return_value=vector())
+    @patch("news.rag.request_gemini")
+    def test_grouped_citations_and_text_brackets(self, generate, embedding):
+        other = self.make_news("grouped-citation")
+        rag.index_news()
+
+        pk = self.news.pk
+        other_pk = other.pk
+
+        generate.return_value = SimpleNamespace(
+            candidates=[
+                SimpleNamespace(
+                    finish_reason=rag.types.FinishReason.STOP
+                )
+            ],
+            text=json.dumps({
+                "answer": f"[요약] 경제 동향 [{pk}, {other_pk}]",
+                "sufficient_evidence": True,
+                "source_ids": [pk, other_pk],
+            }),
+        )
+
+        result = rag.answer_question("금리")
+
+        self.assertTrue(result.sufficient_evidence)
+        self.assertEqual(
+            result.text,
+            f"[요약] 경제 동향 [{pk}][{other_pk}]"
+        )
+
