@@ -1,7 +1,7 @@
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
-
+from news.models import AIRequestBudget, RAGRequestBudget
 from news.constants import (
     AI_MAX_ATTEMPTS,
     AI_DAILY_REQUEST_LIMIT,
@@ -99,3 +99,27 @@ def get_today_ai_usage() -> int:
         ).first()
         or 0
     )
+
+
+RAG_DAILY_QUESTION_LIMIT = 5
+
+
+@transaction.atomic
+def reserve_rag_question():
+    today = timezone.localdate(timezone=KST)
+
+    budget, _ = RAGRequestBudget.objects.get_or_create(
+        day=today
+    )
+
+    updated = RAGRequestBudget.objects.filter(
+        pk=budget.pk,
+        reserved_questions__lt=RAG_DAILY_QUESTION_LIMIT,
+    ).update(
+        reserved_questions=F("reserved_questions") + 1
+    )
+
+    if updated != 1:
+        raise AIBudgetExceededError(
+            "일별 RAG 질문 한도를 초과했습니다."
+        )

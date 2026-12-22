@@ -285,3 +285,15 @@ class AIRequestBudget(models.Model):
             f"{self.day}: "
             f"{self.reserved_attempts}"
         )
+
+
+class RAGRequestBudget(models.Model):
+
+    day = models.DateField(unique=True)
+
+    reserved_questions = models.PositiveIntegerField(
+        default=0
+    )
+
+    def __str__(self):
+        return f"{self.day}: {self.reserved_questions}"

@@ -28,6 +28,12 @@ AI 경제 뉴스 | JPY Insight
     </div>
 
 
+    {% if rag_enabled %}
+    <div class="mb-4">
+        <a href="{% url 'news:rag_qa' %}" class="btn btn-outline-primary">AI 경제 질의응답</a>
+    </div>
+    {% endif %}
+
     <!-- AI 경제 브리핑 -->
     {% include "news/briefing.html" with briefing=selected_briefing briefing_heading=briefing_heading briefing_error=briefing_load_error compact=False %}
 

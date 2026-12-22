@@ -46,3 +46,6 @@ htmlcov/
 # Demo database
 /db_demo.sqlite3*
 /demo_rates.json
+
+# Local RAG vector index
+.rag_index/

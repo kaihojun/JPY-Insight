@@ -2,12 +2,15 @@ from django.urls import path
 
 from . import views
 from . import briefing_views
+from . import rag_views
 
 
 app_name = "news"
 
 
 urlpatterns = [
+
+    path("rag/", rag_views.rag_qa, name="rag_qa"),
 
     path(
         "",

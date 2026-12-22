@@ -6,6 +6,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
 from .models import News
+from .rag import enabled as rag_enabled
 from .services import get_news_queryset
 
 from django.db import DatabaseError
@@ -240,6 +241,7 @@ def index(request):
         briefing_load_error = True
 
     context = {
+        "rag_enabled": rag_enabled() and not request.user.is_demo,
         "statistics": statistics,
 
         "page_obj": page_obj,

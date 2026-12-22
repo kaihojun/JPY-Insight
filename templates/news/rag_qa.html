@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}AI 경제 질의응답 | JPY Insight{% endblock %}
+{% block content %}
+<div class="mb-4 d-flex flex-wrap justify-content-between align-items-start gap-3">
+    <div>
+        <h2 class="fw-bold mb-2">AI 경제 질의응답</h2>
+        <p class="text-muted mb-0">저장된 AI 분석 뉴스에서 관련 자료를 검색하고 답변합니다.</p>
+    </div>
+    <a class="btn btn-outline-primary btn-sm" href="{% url 'news:index' %}">경제 뉴스 목록</a>
+</div>
+<div class="dashboard-card p-4 mb-4">
+    {% if not rag_available %}
+        <div class="alert alert-warning mb-0">일반 계정 및 RAG 활성화 환경에서 이용할 수 있습니다.</div>
+    {% else %}
+        <form method="post" id="rag-form">
+            {% csrf_token %}
+            <label for="question" class="form-label fw-semibold">경제 뉴스에 대해 질문하세요</label>
+            <textarea class="form-control mb-3" id="question" name="question" rows="3"
+                      maxlength="{{ max_question_chars }}" required
+                      placeholder="일본은행의 최근 통화정책은 엔화에 어떤 영향을 줄 수 있나요?">{{ question|default:"" }}</textarea>
+            <div class="mb-3">
+                <div class="small fw-semibold text-muted mb-2">
+                    추천 질문
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+
+                    <button type="button"
+                            class="btn btn-outline-secondary btn-sm rag-suggestion">
+                        최근 미국 연준의 통화정책 방향은?
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-outline-secondary btn-sm rag-suggestion">
+                        최근 일본은행의 통화정책 방향은?
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-outline-secondary btn-sm rag-suggestion">
+                        최근 국내 금융외환시장 동향은?
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-outline-secondary btn-sm rag-suggestion">
+                        최근 엔화 강세 요인은?
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-outline-secondary btn-sm rag-suggestion">
+                        최근 엔화 약세 요인은?
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-outline-secondary btn-sm rag-suggestion">
+                        최근 엔화 환율에 영향을 주는 주요 경제 이슈는?
+                    </button>
+
+                </div>
+            </div>
+            <button class="btn btn-primary" type="submit" id="rag-submit">AI에게 질문하기</button>
+            <span class="small text-muted ms-2" id="rag-status" role="status"></span>
+        </form>
+        <p class="small text-muted mt-3 mb-0">검색 대상은 기존 AI 요약 및 영향 분석이며 실시간 검색이나 환율 예측이 아닙니다.</p>
+    {% endif %}
+</div>
+{% if error %}
+<div class="alert alert-danger" role="alert">{{ error }}</div>
+{% endif %}
+{% if result %}
+<div class="dashboard-card p-4 mb-4">
+    <h4 class="fw-bold mb-3">AI 답변</h4>
+    {% if not result.sufficient_evidence %}
+    <div class="alert alert-info mb-0">{{ result.text }}</div>
+    {% else %}
+    <div class="mb-3">{{ result.text|linebreaksbr }}</div>
+    <hr>
+    <h5 class="fw-bold">답변에 사용된 뉴스</h5>
+    {% for hit in result.sources %}
+        <div class="border rounded p-3 mt-2">
+            <div class="small text-muted">{{ hit.news.source }} · {{ hit.news.published_at|date:"Y.m.d H:i" }}</div>
+            <div class="fw-semibold">[{{ hit.news.pk }}] {{ hit.news.title_ko|default:hit.news.title }}</div>
+            <div class="small text-muted mt-1">AI 요약: {{ hit.news.summary|truncatechars:240 }}</div>
+            <a class="small d-inline-block mt-2" href="{{ hit.news.source_url }}" target="_blank" rel="noopener noreferrer">뉴스 원문 보기 ↗</a>
+        </div>
+    {% endfor %}
+    {% endif %}
+    <p class="small text-muted mt-3 mb-0">AI 요약·해석을 기반으로 한 참고 정보이며 원문 및 사실 확인이 필요합니다.</p>
+</div>
+{% endif %}
+{% endblock %}
+{% block extra_js %}
+<script>
+document.getElementById('rag-form')?.addEventListener('submit', function () {
+    document.getElementById('rag-submit').disabled = true;
+    document.getElementById('rag-status').textContent = '관련 뉴스 검색 및 답변 생성 중...';
+});
+
+document.querySelectorAll('.rag-suggestion').forEach(button => {
+    button.addEventListener('click', () => {
+        const input = document.getElementById('question');
+
+        input.value = button.textContent.trim();
+        input.focus();
+    });
+});
+</script>
+{% endblock %}

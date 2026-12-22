@@ -1,0 +1,359 @@
+import os
+import json
+import chromadb
+
+from uuid import uuid4
+from unittest.mock import patch
+from types import SimpleNamespace
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
+
+from news import rag
+from news.exceptions import AIBudgetExceededError, AIResponseError
+from news.models import News, AIRequestBudget, RAGRequestBudget
+
+
+def vector(first=True):
+    return [
+        1.0 if first else 0.0,
+        0.0 if first else 1.0
+    ] + [0.0] * (rag.DIMENSION - 2)
+
+
+class RAGTests(TestCase):
+
+    def setUp(self):
+        client = chromadb.EphemeralClient()
+
+        index = client.create_collection(
+            name=f"test_rag_{uuid4().hex}",
+            embedding_function=None,
+            configuration={"hnsw": {"space": "cosine"}},
+        )
+
+        self.addCleanup(client.delete_collection, index.name)
+
+        collection_patch = patch(
+            "news.rag.collection",
+            return_value=index,
+        )
+        collection_patch.start()
+        self.addCleanup(collection_patch.stop)
+
+        self.settings = override_settings(
+            GEMINI_API_KEY="test-key",
+            GEMINI_MODEL="test-model",
+            DEMO_NEWS_MODE=False,
+        )
+        self.settings.enable()
+        self.addCleanup(self.settings.disable)
+
+        self.env = patch.dict(os.environ, {
+            "JPY_RAG_ENABLED": "true",
+            "JPY_RAG_EMBEDDING_MODEL": "gemini-embedding-001",
+        })
+        self.env.start()
+        self.addCleanup(self.env.stop)
+
+        self.news = self.make_news("a")
+
+        self.user = get_user_model().objects.create_user(
+            username="rag-user",
+            password="test",
+        )
+
+        self.demo = get_user_model().objects.create_user(
+            username="rag-demo",
+            is_demo=True,
+        )
+
+        self.url = reverse("news:rag_qa")
+
+    def make_news(self, suffix, **overrides):
+        values = {
+            "title": "Monetary policy",
+            "title_ko": "연준 금리 발표",
+            "source": "Federal Reserve",
+            "source_url": (
+                "https://www.federalreserve.gov/"
+                f"newsevents/pressreleases/monetary{suffix}.htm"
+            ),
+            "summary": "연준의 통화정책 발표",
+            "analysis": "금리 차이로 엔화에 영향 가능",
+            "category": "통화정책",
+            "impact": News.Impact.UNCERTAIN,
+            "analysis_allowed": True,
+            "analysis_status": News.AnalysisStatus.COMPLETED,
+            "published_at": timezone.now(),
+            "keywords": ["금리", "엔화"],
+            "source_excerpt": "ORIGINAL_SECRET_RAW_TEXT",
+        }
+
+        values.update(overrides)
+
+        return News.objects.create(**values)
+
+    @patch("news.rag.embed", return_value=vector())
+    def test_actual_chroma_incremental_and_policy(self, embedding):
+        self.make_news("b", analysis_allowed=False)
+
+        self.make_news(
+            "c",
+            analysis_status=News.AnalysisStatus.PENDING,
+        )
+
+        self.make_news(
+            "d",
+            source_url="https://example.org/article",
+            source="Other",
+        )
+
+        first = rag.index_news()
+
+        self.assertEqual(first["indexed"], 1)
+        self.assertEqual(rag.index_news()["unchanged"], 1)
+        self.assertEqual(embedding.call_count, 1)
+
+        self.assertNotIn(
+            "ORIGINAL_SECRET_RAW_TEXT",
+            embedding.call_args.args[0],
+        )
+
+        self.assertEqual(rag.collection().count(), 1)
+
+        hits = rag.retrieve("금리", rag.collection())
+
+        self.assertEqual(
+            [h.news.pk for h in hits],
+            [self.news.pk],
+        )
+
+        self.assertTrue(embedding.call_args.kwargs["query"])
+
+    @patch("news.rag.embed", return_value=vector())
+    def test_changed_news_not_served_until_reindexed(self, embedding):
+        rag.index_news()
+
+        self.news.summary = "정정된 요약"
+        self.news.save()
+
+        self.assertEqual(
+            rag.retrieve("질문", rag.collection()),
+            [],
+        )
+
+        self.assertEqual(rag.index_news()["indexed"], 1)
+
+        self.assertIn(
+            "정정된 요약",
+            rag.retrieve("질문", rag.collection())[0].document,
+        )
+
+    @patch("news.rag.embed", return_value=vector())
+    def test_deleted_or_revoked_news_removed(self, embedding):
+        rag.index_news()
+
+        self.news.analysis_allowed = False
+        self.news.save()
+
+        self.assertEqual(
+            rag.retrieve("질문", rag.collection()),
+            [],
+        )
+
+        self.assertEqual(rag.index_news()["removed"], 1)
+        self.assertEqual(rag.collection().count(), 0)
+
+    @patch("news.rag.embed", return_value=vector())
+    def test_index_limit(self, embedding):
+        self.make_news("x")
+
+        self.assertEqual(rag.index_news(limit=1)["deferred"], 1)
+        self.assertEqual(rag.index_news(limit=1)["indexed"], 1)
+        self.assertEqual(embedding.call_count, 2)
+
+    @patch("news.rag.embed", return_value=vector())
+    @patch("news.rag.request_gemini")
+    def test_grounded_answer_and_separate_budget(
+        self, generate, embedding
+    ):
+        rag.index_news()
+
+        generate.return_value = SimpleNamespace(
+            candidates=[
+                SimpleNamespace(
+                    finish_reason=rag.types.FinishReason.STOP,
+                )
+            ],
+            text=json.dumps({
+                "answer": f"[{self.news.pk}] 금리 차이로 영향 가능",
+                "sufficient_evidence": True,
+                "source_ids": [self.news.pk],
+            }),
+        )
+
+        # 기존 뉴스 분석 예산이 소진되어도 RAG 사용 가능
+        AIRequestBudget.objects.create(
+            day=timezone.localdate(),
+            reserved_attempts=10,
+        )
+
+        result = rag.answer_question("금리 정책")
+
+        self.assertTrue(result.sufficient_evidence)
+
+        self.assertEqual(
+            result.sources[0].news.source_url,
+            self.news.source_url,
+        )
+
+        # 기존 뉴스 분석 예산 유지
+        self.assertEqual(
+            AIRequestBudget.objects.get().reserved_attempts,
+            10,
+        )
+
+        # 별도 RAG 예산만 증가
+        self.assertEqual(
+            RAGRequestBudget.objects.get().reserved_questions,
+            1,
+        )
+
+        self.assertEqual(generate.call_count, 1)
+
+        self.assertIn(
+            str(self.news.pk),
+            generate.call_args.kwargs["prompt"],
+        )
+
+    @patch("news.rag.embed", return_value=vector())
+    @patch("news.rag.request_gemini")
+    def test_unknown_citation_rejected(self, generate, embedding):
+        rag.index_news()
+
+        generate.return_value = SimpleNamespace(
+            candidates=[
+                SimpleNamespace(
+                    finish_reason=rag.types.FinishReason.STOP,
+                )
+            ],
+            text=json.dumps({
+                "answer": "근거 없음",
+                "sufficient_evidence": True,
+                "source_ids": [99999],
+            }),
+        )
+
+        with self.assertRaises(AIResponseError):
+            rag.answer_question("금리")
+
+    @patch("news.rag.request_gemini")
+    @patch("news.rag.embed")
+    def test_distant_result_skips_generation(self, embedding, generate):
+        embedding.side_effect = [vector(), vector(False)]
+
+        rag.index_news()
+
+        result = rag.answer_question("무관 질문")
+
+        self.assertFalse(result.sufficient_evidence)
+        generate.assert_not_called()
+
+    @patch("news.rag.embed")
+    def test_empty_index_avoids_api_budget(self, embedding):
+        self.assertFalse(
+            rag.answer_question("금리").sufficient_evidence
+        )
+
+        embedding.assert_not_called()
+
+        self.assertFalse(AIRequestBudget.objects.exists())
+        self.assertFalse(RAGRequestBudget.objects.exists())
+
+    @patch("news.rag.embed", return_value=vector())
+    def test_rag_budget_exhausted_no_question_embedding(self, embedding):
+        rag.index_news()
+
+        RAGRequestBudget.objects.create(
+            day=timezone.localdate(),
+            reserved_questions=5,
+        )
+
+        with self.assertRaises(AIBudgetExceededError):
+            rag.answer_question("금리")
+
+        # 초기 뉴스 임베딩 이후 추가 호출 없음
+        self.assertEqual(embedding.call_count, 1)
+
+        self.assertEqual(
+            RAGRequestBudget.objects.get().reserved_questions,
+            5,
+        )
+
+        self.assertFalse(AIRequestBudget.objects.exists())
+
+    def test_anonymous_and_demo_and_invalid_question(self):
+        self.assertEqual(
+            self.client.get(self.url).status_code,
+            302,
+        )
+
+        self.client.force_login(self.demo)
+
+        self.assertEqual(
+            self.client.post(
+                self.url,
+                {"question": "금리"},
+            ).status_code,
+            403,
+        )
+
+        self.client.force_login(self.user)
+
+        self.assertEqual(
+            self.client.get(self.url).status_code,
+            200,
+        )
+
+        self.assertEqual(
+            self.client.post(
+                self.url,
+                {"question": ""},
+            ).status_code,
+            400,
+        )
+
+        self.assertEqual(
+            self.client.post(
+                self.url,
+                {"question": "가" * 501},
+            ).status_code,
+            400,
+        )
+
+        with patch.dict(os.environ, {"JPY_RAG_ENABLED": "false"}):
+            self.assertEqual(
+                self.client.post(
+                    self.url,
+                    {"question": "금리"},
+                ).status_code,
+                403,
+            )
+
+    @override_settings(DEMO_NEWS_MODE=True)
+    def test_isolated_demo_cannot_run_rag(self):
+        with self.assertRaises(rag.RAGError):
+            rag.index_news()
+
+        self.client.force_login(self.user)
+
+        self.assertEqual(
+            self.client.post(
+                self.url,
+                {"question": "금리"},
+            ).status_code,
+            403,
+        )

@@ -1,0 +1,2 @@
+# Optional RAG dependency; keep existing requirements.txt installed.
+chromadb==1.5.9
