@@ -232,7 +232,9 @@ def index(request):
 
     try:
         if briefing_mode == "latest":
-            selected_briefing = get_latest_briefing()
+            selected_briefing = get_latest_briefing(
+                exclude_today=True
+            )
         else:
             today_briefing = get_today_briefing()
             selected_briefing = today_briefing

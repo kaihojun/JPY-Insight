@@ -2,11 +2,12 @@
 
 **AI 경제 뉴스 및 통계 데이터 분석 기반 엔화 투자 의사결정 지원 시스템**
 
-JPY Insight는 엔화 관련 경제 뉴스와 환율 데이터를 자동 수집·가공하고, Gemini 기반 정성적 분석 및 환율 통계 분석을 통해 시장 동향 파악과 개인 투자 기록 관리를 지원하는 Django 웹 서비스입니다.
+JPY Insight는 엔화 관련 경제 뉴스와 환율 데이터를 자동 수집·가공하고, Gemini 기반 정성적 분석, 검색 증강 생성(RAG) 기반 경제 뉴스 질의응답 및 환율 통계 분석을 통해 시장 동향 파악과 개인 투자 기록 관리를 지원하는 Django 웹 서비스입니다.
 
 - 개인 프로젝트 (1인 개발)
 - 개발 상태: 핵심 기능 구현 완료 · 로컬 실행 환경 기준
-- 최종 제공 기능: 환율 조회 및 데이터 수집, 투자 기록 및 손익 관리, AI 경제 뉴스 분석 및 브리핑, 환율 통계 분석 및 시각화
+- 2026-12-22: RAG 기반 경제 뉴스 질의응답 및 별도 요청 예산 관리 추가
+- 최종 제공 기능: 환율 조회 및 데이터 수집, 투자 기록 및 손익 관리, AI 경제 뉴스 분석 및 브리핑, RAG 기반 질의응답, 환율 통계 분석 및 시각화
 - ARIMA 환율 예측은 별도로 구현·검증했으나 최종 서비스에서는 비활성화했습니다. 목표 환율 알림은 최종 제공 범위에 포함하지 않습니다.
 
 ## 1. 주요 기능
@@ -17,6 +18,7 @@ JPY Insight는 엔화 관련 경제 뉴스와 환율 데이터를 자동 수집�
 | 환율 조회 및 데이터 수집 | Twelve Data 최신 시장 환율, Frankfurter 일별 환율, 기간별 추이 및 요약 통계, 원화·엔화 양방향 환산 |
 | 투자 기록 및 손익 관리 | 매수·매도 이력 관리, 이동평균법 기반 평균 매수 환율, 실현·미실현손익 및 미실현 수익률 산출 |
 | AI 경제 뉴스 분석 및 브리핑 | BOJ·BOK·Fed 공식 RSS 수집, Gemini 뉴스 요약·엔화 영향 분류, 일일 경제 브리핑 및 히스토리 |
+| RAG 기반 경제 뉴스 질의응답 | 저장된 AI 분석 뉴스의 의미 기반 검색, Gemini 답변 생성, 참고 뉴스와 원문 링크, 추천 질문 6종 |
 | 환율 통계 분석 및 시각화 | 기술통계, 이동평균, 환율 변화율·연율화 변동성, 히스토그램·상자그림, 주요 경제 이벤트 전후 환율 비교 |
 
 ## 2. 기술 스택
@@ -24,16 +26,17 @@ JPY Insight는 엔화 관련 경제 뉴스와 환율 데이터를 자동 수집�
 | 구분 | 기술 |
 |---|---|
 | Backend | Python 3.13, Django 5.2 LTS, Django ORM |
-| Database | SQLite |
+| Database | SQLite, ChromaDB (RAG 로컬 벡터 DB) |
 | Frontend | HTML, CSS, JavaScript, Bootstrap, Chart.js |
 | Data Collection | Requests, feedparser, BeautifulSoup4, PyMuPDF |
 | Data Analysis | Pandas, NumPy, SciPy |
 | Scheduler | APScheduler |
 | AI | Gemini API (google-genai), Pydantic, FileLock |
+| RAG | Gemini Embedding (`gemini-embedding-001`), ChromaDB, 코사인 유사도 검색 |
 | Testing | Django TestCase, SimpleTestCase, unittest.mock |
 | Experimental Forecast | statsmodels, scikit-learn (예측 기능 비활성화) |
 
-정확한 패키지 버전은 `requirements.txt`를 기준으로 합니다.
+정확한 패키지 버전은 `requirements.txt`를 기준으로 하며 RAG의 추가 의존성(ChromaDB)은 `requirements-rag.txt`에서 관리합니다.
 
 ## 3. 서비스 구조
 
@@ -50,6 +53,14 @@ flowchart LR
     DB --> A[AI 뉴스 분석 및 브리핑]
     A <--> G[Gemini API]
     A --> DB
+    DB --> I[분석 완료 뉴스 인덱싱]
+    I --> M[Gemini Embedding]
+    M --> C[(ChromaDB)]
+    VQ[사용자 질문] --> RQ[질문 임베딩 및 관련 뉴스 검색]
+    RQ <--> C
+    RQ --> Q[검색 근거 기반 답변 생성]
+    Q <--> G
+    Q --> V
     DB <--> P[투자 손익 계산]
     DB --> T[환율 통계 분석]
     DB --> V[Django 웹 서비스]
@@ -171,7 +182,8 @@ flowchart LR
 - 분석 완료 뉴스가 1건 이상이면 미완료 뉴스가 있더라도 브리핑을 생성합니다. 미반영 뉴스와 당시 분석 상태를 별도로 저장하고 상세 화면에 표시합니다.
 - 날짜별 Unique 제약조건 및 저장 전 스냅샷 재검사를 사용합니다.
 - 기존 브리핑은 중복 생성하지 않으며, 명시적으로 재생성한 경우만 갱신합니다. 실패 시 기존 브리핑을 보존합니다.
-- 오늘의 브리핑, 최근 브리핑, 날짜별 히스토리 및 상세 결과를 제공하며 화면 조회 시 AI API를 호출하지 않습니다.
+- 오늘의 브리핑은 KST 기준 오늘 날짜의 브리핑만 조회하며, 최근 브리핑은 오늘의 생성 여부와 무관하게 오늘 이전의 가장 최신 브리핑을 조회합니다. 해당 날짜 자료가 없으면 미생성 상태로 표시합니다.
+- 날짜별 히스토리 및 상세 결과를 제공하며 화면 조회 시 AI API를 호출하지 않습니다. 대시보드는 오늘을 포함한 최신 브리핑을 조회합니다.
 - 영향별 집계는 뉴스 분류 건수이며 환율 상승·하락 확률을 의미하지 않습니다.
 
 ### 5.6 환율 통계 분석 및 시각화
@@ -194,6 +206,46 @@ Frankfurter 일별 기준 환율을 기반으로 선택 기간의 분석 결과�
 - ACF(자기상관) 계산은 내부 통계 서비스에 포함되어 있습니다.
 - 통계 분석은 과거 데이터의 해석을 위한 것으로 미래 환율을 예측하는 기능이 아닙니다.
 
+### 5.7 RAG 기반 경제 뉴스 질의응답
+
+기존 AI 뉴스 분석 결과를 벡터 DB에 인덱싱하고 사용자 질문과 의미상 관련된 뉴스 자료를 검색하여 Gemini에 전달합니다. 원문 HTML·PDF를 추가로 수집하거나 실시간 인터넷 검색을 수행하는 구조가 아닙니다.
+
+```mermaid
+flowchart LR
+    A[분석 완료 뉴스] --> B[이용 정책 재검증]
+    B --> C[제목 / 요약 / 키워드 / 영향 분석]
+    C --> D[Gemini 문서 임베딩]
+    D --> E[(ChromaDB)]
+    F[사용자 질문] --> G[Gemini 질문 임베딩]
+    G --> H[코사인 유사도 검색]
+    E --> H
+    H --> I[DB 상태 / 문서 해시 재검증]
+    I --> J[관련 뉴스 최대 5건]
+    J --> K[Gemini 구조화 답변]
+    F --> K
+    K --> L[Pydantic 및 출처 ID 검증]
+    L --> M[답변 / 참고 뉴스 / 원문 링크]
+```
+
+| 항목 | 구현 내용 |
+|---|---|
+| 인덱싱 대상 | AI 분석이 완료되었고 현재 이용 정책상 허용되는 뉴스의 제목, 요약, 키워드 및 영향 분석 |
+| 임베딩 | `gemini-embedding-001`, 문서 768차원 및 질문 768차원, 용도별 RETRIEVAL_DOCUMENT / RETRIEVAL_QUERY |
+| 벡터 저장 | ChromaDB PersistentClient, 로컬 `.rag_index/` 경로 |
+| 검색 | 코사인 유사도 기반 최대 5건, 유사도 초기 기준 0.35 |
+| 데이터 정합성 | 뉴스 ID 및 문서 해시 기반 증분 인덱싱, 변경·삭제·분석 제외 자료의 사용 방지 |
+| 답변 검증 | Pydantic 구조 검증 및 검색된 뉴스 ID만 출처로 허용, 실제 DB의 원문 URL 표시 |
+| 질문 범위 | 최대 500자, 자료가 부족하거나 질문과 관련된 뉴스가 없으면 근거 부족 안내 |
+| 요청 예산 | KST 날짜 기준 전체 사용자 공용 RAG 질문 최대 5건, `RAGRequestBudget`에서 별도 관리 |
+
+- 뉴스 분석·브리핑의 기존 하루 12회 내부 예약 예산과 RAG 질문 예산을 분리합니다. RAG 질문 1건은 질문 임베딩 1회와 답변 생성 최대 1회를 사용하며 생성 요청은 재시도하지 않습니다.
+- 답변 생성 여부와 무관하게 검색을 시작한 질문은 RAG 예산을 예약합니다. 비어 있는 인덱스나 잘못된 질문은 외부 API 호출 전에 처리합니다.
+- 인덱싱은 관리 명령으로 실행하며, 실행당 새로 임베딩하는 뉴스 수를 제한합니다. 이 임베딩 호출은 뉴스 분석·브리핑 및 RAG 질문 예산과 별도로 관리되며 외부 제공자의 실제 한도는 공유될 수 있습니다.
+- 일반 로그인 사용자만 질의응답을 이용할 수 있습니다. 체험 계정 및 별도 시연 모드에서는 실제 질의응답 API 호출을 차단합니다. CSRF 검증 및 캐시 방지를 적용합니다.
+- 추천 질문 6종은 클릭 시 입력창에 반영되며, 사용자가 질문을 제출하기 전에는 API를 호출하지 않습니다.
+- 답변은 기존 AI 요약·영향 분석을 근거로 생성합니다. 출처 ID 검증은 경제적 사실 정확성을 보장하지 않으며, 관련 자료가 없는 국가·주제는 근거 부족을 명시하도록 프롬프트에서 안내합니다.
+- 현재 환율, 사용자별 투자 기록, 실시간 인터넷 검색 및 미래 환율 예측은 RAG의 검색 대상에 포함하지 않습니다.
+
 ## 6. 트러블슈팅 및 개선 사례
 
 ### 미분석 뉴스로 인한 일일 AI 브리핑 생성 중단
@@ -209,6 +261,11 @@ Frankfurter 일별 기준 환율을 기반으로 선택 기간의 분석 결과�
 - **원인:** 시각적 배치 기준 텍스트 정렬(`sort=True`) 및 표·공백이 많은 PDF의 특성, 정규화 부족.
 - **해결:** `sort=False`로 변경, `normalize_pdf_text()`로 불필요한 공백·줄바꿈 정규화, 표 처리 및 PDF 전용 길이 제한(80,000자) 적용.
 - **결과:** 일반 기사에 대한 35,000자 제한을 유지하면서 PDF 입력 전처리 및 별도 길이 정책을 적용하도록 개선.
+
+### RAG 요청 예산 분리 및 Windows 테스트 개선
+
+- **요청 예산:** 질의응답이 기존 뉴스 분석 예산을 공유하던 구조에서 날짜별 RAG 질문 예산 모델을 분리하고, 조건부 원자적 증가로 하루 5건의 질문 예약 한도를 적용했습니다. 기존 뉴스 분석 예산이 소진되어도 RAG 내부 예산이 남아 있으면 별도로 사용할 수 있습니다(외부 API 이용 한도는 별도).
+- **테스트 환경:** Windows에서 ChromaDB의 SQLite 파일이 열린 상태로 임시 폴더를 삭제할 때 파일 잠금 오류가 발생했습니다. 테스트에서는 실제 ChromaDB의 인메모리 컬렉션을 사용하도록 변경하여 테스트 간 상태를 격리하고, 서비스의 영속 저장 방식은 그대로 유지했습니다.
 
 ## 7. 데이터베이스 설계
 
@@ -266,6 +323,11 @@ erDiagram
         date day UK
         integer reserved_attempts
     }
+    RAG_REQUEST_BUDGET {
+        integer id PK
+        date day UK
+        integer reserved_questions
+    }
     BRIEFING_NEWS {
         integer id PK
         integer dailybriefing_id FK
@@ -283,7 +345,10 @@ erDiagram
 | MarketExchangeRate | 시장 관측 환율, source + observed_at 복합 Unique |
 | News | 원본 뉴스, 한국어 제목·요약·키워드·영향·분석 상태, URL Unique |
 | DailyBriefing | 날짜별 브리핑, 기간 및 영향별 집계, News와 M:N 관계 |
-| AIRequestBudget | KST 날짜별 내부 AI 요청 예약량, 날짜 Unique |
+| AIRequestBudget | KST 날짜별 뉴스 분석·브리핑 내부 AI 요청 예약량, 날짜 Unique |
+| RAGRequestBudget | KST 날짜별 전체 사용자 공용 RAG 질문 예약량, 날짜 Unique |
+
+ChromaDB는 별도의 로컬 벡터 저장소이며, 뉴스 PK를 문서 ID로 사용하고 임베딩 벡터·문서·내용 해시를 저장합니다. 실제 뉴스 및 출처 조회는 SQLite의 News 모델을 사용합니다.
 
 뉴스 분석 상태: `PENDING`, `COMPLETED`, `FAILED`, `SKIPPED`. 엔화 영향 분류: `STRONG`, `WEAK`, `NEUTRAL`, `UNCERTAIN`. 분석 이전 `UNCERTAIN`은 초기값이며 실제 AI 판단으로 집계하지 않습니다.
 
@@ -295,7 +360,7 @@ JPY-Insight/
 ├── dashboard/     # 통합 대시보드
 ├── exchange/      # 환율 수집·조회·자동화
 ├── portfolio/     # 투자 거래 및 금융 계산
-├── news/          # RSS 수집·HTML/PDF 처리·AI 분석·브리핑
+├── news/          # RSS 수집·HTML/PDF 처리·AI 분석·브리핑·RAG
 ├── analytics/     # 환율 통계 분석
 ├── forecast/      # ARIMA 예측 실험 및 테스트 (웹 기능 비활성화)
 ├── alerts/        # 목표 환율 알림 확장용 (미제공)
@@ -306,6 +371,7 @@ JPY-Insight/
 ├── .env.example
 ├── manage.py
 ├── requirements.txt
+├── requirements-rag.txt  # 선택 RAG 의존성
 └── README.md
 ```
 
@@ -319,6 +385,8 @@ JPY-Insight/
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+# RAG 기능을 사용할 경우 추가 설치
+python -m pip install -r requirements-rag.txt
 python -m pip check
 ```
 
@@ -329,6 +397,13 @@ Copy-Item .env.example .env
 ```
 
 `.env.example`의 변수명을 유지한 채 `.env`에 실제 설정값을 입력합니다. `DJANGO_SECRET_KEY`는 필수이며 `DJANGO_DEBUG=True`는 로컬 개발에서만 사용합니다. Twelve Data API 키는 시장 환율 수집에 필요합니다. AI 분석에는 `GEMINI_API_KEY`, `GEMINI_MODEL`을 설정합니다. 실제 테스트 모델은 `gemini-3.1-flash-lite`였으며 사용 가능한 모델은 계정과 제공처 정책에 따라 확인합니다. Frankfurter 및 현재 활성 RSS는 별도 API 키 없이 접근합니다. BOJ/BOK의 AI 원문 분석은 기본 비활성화이며 원문 이용 정책을 확인한 경우에만 해당 환경변수를 설정합니다. 이메일 설정은 현재 서비스 범위에서 사용하지 않습니다.
+
+RAG 이용 시 기존 Gemini API 설정을 유지하고 다음 환경변수를 설정합니다. 기본값은 비활성화입니다.
+
+```dotenv
+JPY_RAG_ENABLED=true
+JPY_RAG_EMBEDDING_MODEL=gemini-embedding-001
+```
 
 개발용 Django 비밀키 생성:
 
@@ -362,7 +437,18 @@ python manage.py collect_news
 
 외부 API 호출은 네트워크 상태 및 제공자의 이용 한도에 영향을 받습니다. 과거 환율 수집은 기본 5년 또는 `--years 1` 등으로 기간을 지정할 수 있습니다.
 
-### 9.5 프로젝트 실행
+### 9.5 RAG 인덱스 초기화 (선택)
+
+기존 뉴스 분석을 완료하고 RAG 의존성, 환경변수 및 DB 마이그레이션을 적용한 다음 실행합니다.
+
+```powershell
+python manage.py index_rag_news --limit 5
+python manage.py index_rag_news --limit 30
+```
+
+`--limit`은 실행당 새로 임베딩할 뉴스의 최대 수(1~100, 기본값 30)입니다. 기존 문서의 해시가 동일하면 재임베딩하지 않으며, 내용이 변경된 문서를 갱신하고 분석 대상에서 제외된 문서를 제거합니다. 자동 인덱스 갱신은 아직 적용하지 않았으므로 새 뉴스 분석 결과를 반영할 때 이 명령을 다시 실행합니다.
+
+### 9.6 프로젝트 실행
 
 VS Code에서 터미널 3개를 열고 각각 가상환경을 활성화한 뒤 실행합니다.
 
@@ -375,6 +461,8 @@ VS Code에서 터미널 3개를 열고 각각 가상환경을 활성화한 뒤 �
 브라우저 접속: <http://127.0.0.1:8000/>
 
 관리자 페이지: <http://127.0.0.1:8000/admin/>
+
+RAG 질의응답 페이지: <http://127.0.0.1:8000/news/rag/> (RAG 활성화 및 일반 계정 로그인 필요)
 
 각 프로세스는 Ctrl+C로 종료합니다. Windows/Python 3.13 환경에서 뉴스 스케줄러의 종료 지연이 관찰되었으며, 개선은 보류 중입니다. PC 종료 또는 절전 상태에서는 자동 수집이 중단됩니다.
 
@@ -413,6 +501,9 @@ python manage.py generate_briefing --date 2026-12-16
 
 # 기존 브리핑을 최신 분석 완료 뉴스로 재생성
 python manage.py generate_briefing --date 2026-12-16 --regenerate
+
+# RAG 뉴스 증분 인덱싱 (실제 임베딩 API 호출 가능)
+python manage.py index_rag_news --limit 30
 ```
 
 실패 뉴스 재분석은 `analyze_news --retry-failed` 옵션으로 명시적으로 실행합니다. 날짜 지정은 종료된 분석 기간에 한하며 개별 분석의 최근 30일 제한 및 일별 예산을 적용합니다. AI 명령은 실제 외부 호출을 발생시킬 수 있습니다.
@@ -427,7 +518,9 @@ python manage.py generate_briefing --date 2026-12-16 --regenerate
 | GET | `/exchange/` | 환율 조회 및 환산 계산기 |
 | GET | `/exchange/api/short-history/?period=1d` | 1일·1주 환율 추이 |
 | GET | `/portfolio/` | 투자 거래 목록 |
-| GET | `/news/` | 오늘의 브리핑, 뉴스 목록, source/status/page 필터 |
+| GET | `/news/` | 오늘·최근 브리핑, 뉴스 목록, source/status/page 필터 |
+| GET | `/news/?briefing=latest` | 오늘 날짜를 제외한 최신 브리핑 |
+| GET/POST | `/news/rag/` | RAG 질의응답 화면 및 질문 제출 (일반 계정 전용) |
 | GET | `/news/briefings/` | 브리핑 히스토리, 페이지당 10건 |
 | GET | `/news/briefings/2026-12-16/` | 날짜별 브리핑 상세 |
 | GET/POST | `/portfolio/create/` | 거래 등록 |
@@ -488,24 +581,37 @@ python manage.py generate_briefing --date 2026-12-16 --regenerate
 - 실제 대시보드의 최근 뉴스 5건에서 카테고리별 이미지 및 기본 이미지 표시 확인.
 - AI 내용의 원문 대조 및 예약 실행은 별도 검증이 필요한 항목입니다.
 
+### RAG 실제 실행 검증 (2026-12-22 KST)
+
+- `index_rag_news --limit 5` 실행 결과: 추가/갱신 5건, 기존 유지 0건, 다음 실행 대상 8건, 삭제 0건.
+- 실제 웹 화면에서 경제 뉴스 질문에 대한 Gemini 답변 생성, 참조 뉴스 ID 표시 및 원문 링크 제공을 확인했습니다.
+- 관련 자료가 없는 질문에 근거 부족을 안내하는 동작을 수동 확인했습니다.
+- RAG 질문 예산 분리 후 자동화 테스트로 기존 뉴스 분석 예산 유지와 별도 질문 예산 차단을 확인했습니다.
+- 자동화 테스트는 ChromaDB 검색을 실제로 검증하고 외부 Gemini 응답은 Mock으로 대체합니다. 검색 정확도·답변 정확도에 대한 정량 평가 데이터셋은 아직 구축하지 않았습니다.
+
 ## 13. 자동화 테스트
 
 개발 중 작성한 Django 앱 테스트를 최종 서비스 제공 범위와 예측 실험 범위로 분리하여 관리합니다.
 
 | 범위 | 테스트 수 |
 |---|---:|
-| 최종 서비스 활성 기능 (accounts, dashboard, exchange, portfolio, news, analytics) | 641 |
-| ARIMA 예측 관련 테스트 (forecast) | 214 |
-| 전체 개발 과정의 Django 앱 테스트 | 855 |
+| 기존 최종 서비스 범위 테스트 | 641 |
+| RAG 신규 테스트 | 11 |
+| 최종 서비스 범위 및 alerts 기본 검증 합계 (2026-12-22 실행 확인) | **652** |
+| ARIMA 예측 관련 테스트 (forecast, 이전 집계) | 214 |
+| 전체 개발 과정의 Django 앱 테스트 (합산) | 866 |
 
-위 숫자는 개발 과정에서 집계한 테스트 수입니다. 수동 검증 스크립트는 포함하지 않으며, 최종 서비스 범위의 테스트와 비활성화된 예측 실험의 테스트를 구분합니다. 최신 테스트 실행 결과는 다음 명령으로 확인할 수 있습니다.
+2026-12-22 RAG 구현 및 예산 분리 후 최종 서비스 범위와 alerts를 포함한 테스트 **652개 통과**를 확인했습니다. 이후 추천 질문 UI 및 최근 브리핑 조회 조건 변경은 별도 수동 확인을 진행했습니다. 866개는 이전 예측 실험 테스트 214개를 합산한 집계이며 전부를 같은 시점에 실행해 통과했다는 의미는 아닙니다. 수동 검증 스크립트는 포함하지 않습니다. 최신 수정 사항을 포함한 테스트 결과는 다음 명령으로 확인할 수 있습니다.
 
 ```powershell
 python manage.py check
 python manage.py makemigrations --check --dry-run
 
 # 최종 서비스 기능 테스트
-python manage.py test accounts dashboard exchange portfolio news analytics -v 2
+python manage.py test accounts dashboard exchange portfolio news analytics alerts -v 2
+
+# RAG 기능 테스트
+python manage.py test news.test_rag -v 2
 
 # 예측 실험 테스트 (웹 기능 활성화와 별개)
 python manage.py test forecast -v 2
@@ -516,14 +622,16 @@ python manage.py test forecast -v 2
 ## 14. 회고 및 향후 개선 방향
 
 - **AI 분석 범위:** API 요청량과 뉴스 원문 이용 정책을 고려해 분석 대상을 선정합니다. 향후 분석 우선순위를 세분화하고 예산 사용을 개선할 예정입니다.
+- **RAG 고도화:** 신규 분석 뉴스 자동 인덱싱, 검색 품질 평가 데이터셋 구축, 유사도 기준 조정 및 검색·답변 정확도 개선을 후속 과제로 남겨두었습니다.
 - **경제 이벤트 분석:** 주요 경제 지표를 추가 수집하고 통계적 분석 기법을 확대할 예정입니다.
 - **운영 환경:** 로컬 환경에서 개발했으며 클라우드 배포, 모니터링 및 장기 운영 안정성 검증은 후속 개선 사항입니다.
 - **예측:** ARIMA 모델 학습·평가 및 백테스트 관련 코드와 테스트를 보존하되 현재 웹 서비스에는 제공하지 않습니다.
 
 ## 15. 유지보수 및 주의 사항
 
-- 실제 API 키 및 비밀키, 로컬 DB, 가상환경은 저장소에 포함하지 않습니다.
+- 실제 API 키 및 비밀키, 로컬 DB, 가상환경 및 ChromaDB 로컬 인덱스(`.rag_index/`)는 저장소에 포함하지 않습니다. 저장소를 새로 받아 실행할 때 RAG 인덱스를 별도로 생성해야 합니다.
 - SQLite는 동시 쓰기에 제한이 있으므로 외부 요청 중 DB 트랜잭션을 유지하지 않도록 하고 동일 스케줄러를 여러 개 실행하지 않습니다.
 - 외부 데이터 수집 및 AI 원문 분석은 각 제공처의 이용 조건과 API 제공자의 데이터 처리 정책 범위에서 수행해야 합니다. 코드의 정책 검증만으로 이용 허가가 보장되는 것은 아닙니다.
 - PC 종료 또는 절전 상태에서는 자동 수집이 중단됩니다. 스케줄러 시작 시 당일 브리핑 실행을 지원하지만 모든 과거 누락 작업의 자동 복구를 보장하지 않습니다.
 - 환율은 제공자의 관측·기준 환율로 실제 은행 환전 가격과 다를 수 있습니다. AI 분석과 통계 결과는 참고용이며 향후 환율이나 투자 수익을 보장하지 않습니다.
+

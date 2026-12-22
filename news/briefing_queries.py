@@ -38,17 +38,18 @@ def get_today_briefing():
     ).first()
 
 
-def get_latest_briefing():
-    """
-    가장 최근 생성된 브리핑을 조회한다.
-    """
+def get_latest_briefing(*, exclude_today=False):
+    today = timezone.localdate(timezone=KST)
 
-    today = timezone.localdate(
-        timezone=KST,
-    )
+    queryset = get_briefing_queryset()
 
-    return get_briefing_queryset().filter(
-        briefing_date__lte=today,
+    if exclude_today:
+        return queryset.filter(
+            briefing_date__lt=today
+        ).first()
+
+    return queryset.filter(
+        briefing_date__lte=today
     ).first()
 
 
