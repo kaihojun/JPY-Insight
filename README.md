@@ -5,8 +5,9 @@
 JPY Insight는 엔화 관련 경제 뉴스와 환율 데이터를 자동 수집·가공하고, Gemini 기반 정성적 분석, 검색 증강 생성(RAG) 기반 경제 뉴스 질의응답 및 환율 통계 분석을 통해 시장 동향 파악과 개인 투자 기록 관리를 지원하는 Django 웹 서비스입니다.
 
 - 개인 프로젝트 (1인 개발)
-- 개발 상태: 핵심 기능 구현 완료 · 로컬 실행 환경 기준
+- 개발 상태: 핵심 기능 구현 완료 · AWS EC2 배포 및 외부 HTTPS 접속 확인
 - 2026-12-22: RAG 기반 경제 뉴스 질의응답 및 별도 요청 예산 관리 추가, ChromaDB 서버 연결·최근 뉴스 검색·본문 인용 검증 개선, 질문 잔여량·출처 이동 UI 및 일별 자동 증분 인덱싱 추가
+- 2026-12-23: AWS EC2 기반 Ubuntu 서버 배포, Gunicorn·Caddy·systemd 운영 환경 구성, HTTPS 적용, 데이터 이전 및 RAG 인덱싱, AWS Budgets 비용 관리 설정
 - 최종 제공 기능: 환율 조회 및 데이터 수집, 투자 기록 및 손익 관리, AI 경제 뉴스 분석 및 브리핑, RAG 기반 질의응답, 환율 통계 분석 및 시각화
 - ARIMA 환율 예측은 별도로 구현·검증했으나 최종 서비스에서는 비활성화했습니다. 목표 환율 알림은 최종 제공 범위에 포함하지 않습니다.
 
@@ -25,7 +26,7 @@ JPY Insight는 엔화 관련 경제 뉴스와 환율 데이터를 자동 수집�
 
 | 구분 | 기술 |
 |---|---|
-| Backend | Python 3.13, Django 5.2 LTS, Django ORM |
+| Backend | Python 3.13 (로컬), Python 3.12 (AWS), Django 5.2 LTS, Django ORM |
 | Database | SQLite, ChromaDB (RAG 로컬 HTTP 벡터 DB) |
 | Frontend | HTML, CSS, JavaScript, Bootstrap, Chart.js |
 | Data Collection | Requests, feedparser, BeautifulSoup4, PyMuPDF |
@@ -34,6 +35,7 @@ JPY Insight는 엔화 관련 경제 뉴스와 환율 데이터를 자동 수집�
 | AI | Gemini API (google-genai), Pydantic, FileLock |
 | RAG | Gemini Embedding (`gemini-embedding-001`), ChromaDB, 코사인 유사도 검색 |
 | Testing | Django TestCase, SimpleTestCase, unittest.mock |
+| Infrastructure / Deployment | AWS EC2, Amazon EBS, Ubuntu Server 24.04 LTS, Gunicorn, Caddy, systemd, AWS Budgets |
 | Experimental Forecast | statsmodels, scikit-learn (예측 기능 비활성화) |
 
 정확한 패키지 버전은 `requirements.txt`를 기준으로 하며 RAG의 추가 의존성(ChromaDB)은 `requirements-rag.txt`에서 관리합니다.
@@ -68,6 +70,48 @@ flowchart LR
     T --> V
     V --> H[Template / JSON API / Chart.js]
 ```
+
+### 3.1 AWS 클라우드 배포 환경 (2026-12-23 KST)
+
+서울 리전의 AWS EC2 인스턴스에 Django 서비스를 배포하고 외부 인터넷에서 HTTPS로 접속할 수 있는 환경을 구성했습니다.
+
+```mermaid
+flowchart TD
+    U[사용자 브라우저] -->|HTTPS| C[Caddy]
+    subgraph AWS["AWS EC2 · Ubuntu Server"]
+        C -->|정적 파일| ST[CSS / JS / 이미지]
+        C -->|Reverse Proxy| W[Gunicorn · Django]
+        W <--> DB[(SQLite)]
+        W <-->|HTTP| V[(ChromaDB)]
+        E[환율 수집 스케줄러] --> DB
+        N[뉴스 수집·AI 분석·브리핑 스케줄러] --> DB
+        N -->|자동 증분 인덱싱| V
+        D[systemd] -.-> W
+        D -.-> V
+        D -.-> E
+        D -.-> N
+        D -.-> C
+    end
+    E --> FX[환율 API]
+    N --> RSS[공식 RSS]
+    N <--> AI[Gemini API]
+    W <--> AI
+```
+
+| 항목 | 구성 |
+|---|---|
+| 인프라 | AWS EC2 서울 리전, t3.medium (2 vCPU, 4 GiB RAM), 암호화된 gp3 EBS 20 GiB |
+| 실행 환경 | Ubuntu Server 24.04 LTS, Python 3.12 가상환경 |
+| 웹 서버 | Gunicorn (Django WSGI 애플리케이션), Caddy 리버스 프록시 및 정적 파일 제공 |
+| 네트워크 | SSH는 관리자의 IP로 제한, HTTP·HTTPS 외부 접근 허용, Gunicorn·ChromaDB는 루프백 주소에 바인딩 |
+| 보안 | 운영 환경 DEBUG 비활성화, 허용 호스트 및 CSRF 신뢰 출처 설정, HTTPS 리디렉션 및 보안 쿠키 적용 |
+| 프로세스 관리 | systemd를 통한 웹 서버, ChromaDB, 환율·뉴스 스케줄러의 독립 실행, 부팅 시 자동 시작 및 프로세스 재시작 설정 |
+| 데이터 관리 | Django fixture 기반 환율·뉴스·브리핑 및 요청 예산 데이터 이전, 서버에서 RAG 인덱스 생성 |
+| 비용 관리 | AWS Budgets 월별 비용 예산 및 이메일 알림, 실제 비용 임계값 초과 시 EC2 자동 중지 작업 설정 |
+
+운영 설정 및 API 키는 서버 환경에서 별도로 관리하며 저장소에 포함하지 않습니다. 로컬 개발 환경과 AWS 실행 환경을 분리하고, Gunicorn 및 ChromaDB 포트를 외부에 직접 공개하지 않습니다.
+
+현재는 외부 HTTPS 접속을 확인한 후 비용 관리를 위해 필요 시 인스턴스를 시작하는 방식으로 운영합니다. 탄력적 IP와 상시 접속 주소는 구성하지 않았으므로 인스턴스 중지 후 시작 시 퍼블릭 IP가 변경될 수 있으며, 변경 시 관련 접속 설정을 갱신해야 합니다. 서버 중지 중에는 자동 수집이 중단되며 EBS 유지 비용은 발생합니다. AWS Budgets는 비용 반영 지연이 있을 수 있어 절대적인 과금 상한을 보장하지 않습니다.
 
 ## 4. 데이터 제공처 및 자동 수집
 
@@ -600,6 +644,21 @@ python manage.py index_rag_news --limit 30
 - RAG 질문 예산 분리 후 자동화 테스트로 기존 뉴스 분석 예산 유지와 별도 질문 예산 차단을 확인했습니다.
 - 자동화 테스트는 ChromaDB 검색을 실제로 검증하고 외부 Gemini 응답은 Mock으로 대체합니다. 검색 정확도·답변 정확도에 대한 정량 평가 데이터셋은 아직 구축하지 않았습니다.
 
+### AWS EC2 배포 검증 (2026-12-23 KST)
+
+| 검증 항목 | 당시 실행 결과 |
+|---|---|
+| Python 및 의존성 | Python 3.12.3, `pip check`: 의존성 충돌 없음 |
+| SQLite 데이터 이전 | Django fixture 1개에서 2,638개 객체 로드 (환율·뉴스·브리핑·요청 예산 모델 합계) |
+| RAG 초기 인덱싱 | `index_rag_news --limit 30`: 추가/갱신 13건, 기존 유지 0건, 다음 실행 대상 0건, 삭제 0건 |
+| 웹 서버 내부 응답 | Gunicorn 요청에 HTTP 302 로그인 페이지 리디렉션 확인 |
+| 서비스 상태 | jpy-web, jpy-chroma, jpy-exchange, jpy-news, caddy 모두 enabled 및 active 확인 |
+| 외부 접속 | 퍼블릭 IPv4를 통한 HTTPS 웹 접속 확인 |
+| Django 운영 점검 | `check --deploy`: 오류 없음, HSTS 미설정 경고(W004) 1건 |
+| 비용 관리 | AWS Budgets 비용 알림 및 EC2 중지 작업 등록 확인 |
+
+배포 시점의 동작 및 설정 확인 결과입니다. 장기 운영 안정성, 예약 수집의 지속성과 자동 비용 중지 작업의 실제 실행은 별도 검증이 필요합니다.
+
 ## 13. 자동화 테스트
 
 개발 중 작성한 Django 앱 테스트를 최종 서비스 제공 범위와 예측 실험 범위로 분리하여 관리합니다.
@@ -639,7 +698,7 @@ python manage.py test forecast -v 2
 - **AI 분석 범위:** API 요청량과 뉴스 원문 이용 정책을 고려해 분석 대상을 선정합니다. 향후 분석 우선순위를 세분화하고 예산 사용을 개선할 예정입니다.
 - **RAG 고도화:** 검색 품질 평가 데이터셋 구축, 검색 결과 출처 다양성 개선, 유사도 기준 조정 및 검색·답변 정확도 개선을 후속 과제로 남겨두었습니다.
 - **경제 이벤트 분석:** 주요 경제 지표를 추가 수집하고 통계적 분석 기법을 확대할 예정입니다.
-- **운영 환경:** 로컬 환경에서 개발했으며 클라우드 배포, 모니터링 및 장기 운영 안정성 검증은 후속 개선 사항입니다.
+- **운영 환경:** 로컬 개발 후 AWS EC2 환경에 배포하여 외부 HTTPS 접속을 확인했습니다. 향후 서버 모니터링, 자동 백업 및 장기 운영 안정성 검증을 개선할 예정입니다.
 - **예측:** ARIMA 모델 학습·평가 및 백테스트 관련 코드와 테스트를 보존하되 현재 웹 서비스에는 제공하지 않습니다.
 
 ## 15. 유지보수 및 주의 사항
@@ -647,6 +706,6 @@ python manage.py test forecast -v 2
 - 실제 API 키 및 비밀키, 로컬 DB, 가상환경 및 ChromaDB 로컬 인덱스(`.rag_index/`)는 저장소에 포함하지 않습니다. 저장소를 새로 받아 실행할 때 RAG 인덱스를 별도로 생성해야 합니다.
 - SQLite는 동시 쓰기에 제한이 있으므로 외부 요청 중 DB 트랜잭션을 유지하지 않도록 하고 동일 스케줄러를 여러 개 실행하지 않습니다.
 - 외부 데이터 수집 및 AI 원문 분석은 각 제공처의 이용 조건과 API 제공자의 데이터 처리 정책 범위에서 수행해야 합니다. 코드의 정책 검증만으로 이용 허가가 보장되는 것은 아닙니다.
-- PC 종료 또는 절전 상태에서는 자동 수집이 중단됩니다. 스케줄러 시작 시 당일 브리핑 실행을 지원하지만 모든 과거 누락 작업의 자동 복구를 보장하지 않습니다.
+- 로컬 실행 시 PC 종료 또는 절전 상태에서 자동 수집이 중단되며, AWS 배포 환경에서도 EC2 인스턴스를 중지하면 자동 수집이 중단됩니다. 스케줄러 시작 시 당일 브리핑 실행을 지원하지만 모든 과거 누락 작업의 자동 복구를 보장하지 않습니다.
 - 환율은 제공자의 관측·기준 환율로 실제 은행 환전 가격과 다를 수 있습니다. AI 분석과 통계 결과는 참고용이며 향후 환율이나 투자 수익을 보장하지 않습니다.
 
