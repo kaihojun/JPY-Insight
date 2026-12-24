@@ -101,7 +101,7 @@ def get_today_ai_usage() -> int:
     )
 
 
-RAG_DAILY_QUESTION_LIMIT = 5
+RAG_DAILY_QUESTION_LIMIT = 20
 
 
 @transaction.atomic

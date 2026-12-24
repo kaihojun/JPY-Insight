@@ -68,13 +68,13 @@ class AIBudgetTests(TestCase):
     # 2. 뉴스 예산 및 브리핑 여유 확보
     def test_daily_budget_limit(self):
 
-        for _ in range(5):
+        for _ in range(15):
 
             reserve_ai_attempts()
 
         self.assertEqual(
             get_today_ai_usage(),
-            10,
+            30,
         )
 
         with self.assertRaises(
@@ -87,7 +87,7 @@ class AIBudgetTests(TestCase):
             reserve_ai_attempts(
                 for_briefing=True
             ),
-            12,
+            32,
         )
 
         with self.assertRaises(
@@ -100,7 +100,7 @@ class AIBudgetTests(TestCase):
 
         self.assertEqual(
             get_today_ai_usage(),
-            12,
+            32,
         )
 
 
@@ -448,7 +448,7 @@ class NewsAnalysisServiceTests(TestCase):
     # 10. 일별 요청 예산 초과
     def test_budget_exceeded(self):
 
-        for _ in range(5):
+        for _ in range(15):
 
             reserve_ai_attempts()
 

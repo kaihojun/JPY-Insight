@@ -618,7 +618,7 @@ class DailyBriefingServiceTests(TestCase):
     # 14. 일별 API 요청 예산 초과
     def test_budget_exceeded(self):
 
-        for _ in range(6):
+        for _ in range(16):
 
             reserve_ai_attempts(
                 for_briefing=True,

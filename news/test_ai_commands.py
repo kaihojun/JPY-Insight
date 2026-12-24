@@ -80,7 +80,7 @@ class AICommandTests(SimpleTestCase):
     )
     def test_invalid_limit(self, mock_analyze):
 
-        for limit in (0, 6):
+        for limit in (0, 11):
 
             with self.subTest(limit=limit):
 

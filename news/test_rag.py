@@ -227,7 +227,7 @@ class RAGTests(TestCase):
         # 기존 뉴스 분석 예산이 소진되어도 RAG 사용 가능
         AIRequestBudget.objects.create(
             day=timezone.localdate(),
-            reserved_attempts=10,
+            reserved_attempts=30,
         )
 
         result = rag.answer_question("금리 정책")
@@ -242,7 +242,7 @@ class RAGTests(TestCase):
         # 기존 뉴스 분석 예산 유지
         self.assertEqual(
             AIRequestBudget.objects.get().reserved_attempts,
-            10,
+            30,
         )
 
         # 별도 RAG 예산만 증가
@@ -422,7 +422,7 @@ class RAGTests(TestCase):
 
         RAGRequestBudget.objects.create(
             day=timezone.localdate(),
-            reserved_questions=5,
+            reserved_questions=20,
         )
 
         with self.assertRaises(AIBudgetExceededError):
@@ -433,7 +433,7 @@ class RAGTests(TestCase):
 
         self.assertEqual(
             RAGRequestBudget.objects.get().reserved_questions,
-            5,
+            20,
         )
 
         self.assertFalse(AIRequestBudget.objects.exists())

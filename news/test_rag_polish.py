@@ -38,13 +38,13 @@ class RAGDisplayTests(TestCase):
 
     def test_remaining_budget_get_is_read_only_and_daily(self):
         RAGRequestBudget.objects.create(
-            day=timezone.localdate() - timedelta(days=1), reserved_questions=5,
+            day=timezone.localdate() - timedelta(days=1), reserved_questions=20,
         )
         response = self.client.get(self.url)
-        self.assertContains(response, "오늘 남은 질문 5/5회")
+        self.assertContains(response, "오늘 남은 질문 20/20회")
         self.assertEqual(RAGRequestBudget.objects.count(), 1)
         RAGRequestBudget.objects.create(day=timezone.localdate(), reserved_questions=2)
-        self.assertContains(self.client.get(self.url), "오늘 남은 질문 3/5회")
+        self.assertContains(self.client.get(self.url), "오늘 남은 질문 18/20회")
 
     @patch("news.rag_views.answer_question")
     def test_post_recounts_and_renders_linked_sequential_citations(self, answer_question):
@@ -56,7 +56,7 @@ class RAGDisplayTests(TestCase):
             )
         answer_question.side_effect = generate
         response = self.client.post(self.url, {"question": "금리"})
-        self.assertContains(response, "오늘 남은 질문 4/5회")
+        self.assertContains(response, "오늘 남은 질문 19/20회")
         self.assertContains(response, 'href="#rag-source-1"', count=2)
         self.assertContains(response, 'href="#rag-source-2"', count=1)
         self.assertContains(response, 'id="rag-source-1"', count=1)
@@ -76,25 +76,25 @@ class RAGDisplayTests(TestCase):
             raise AIResponseError("bad reply")
         answer_question.side_effect = fail
         response = self.client.post(self.url, {"question": "금리"})
-        self.assertContains(response, "오늘 남은 질문 4/5회", status_code=503)
+        self.assertContains(response, "오늘 남은 질문 19/20회", status_code=503)
 
     @patch("news.rag_views.answer_question", side_effect=AIBudgetExceededError)
     def test_exhausted_budget_disables_submit_and_rejects_direct_post(self, answer_question):
-        RAGRequestBudget.objects.create(day=timezone.localdate(), reserved_questions=5)
+        RAGRequestBudget.objects.create(day=timezone.localdate(), reserved_questions=20)
         response = self.client.get(self.url)
-        self.assertContains(response, "오늘 남은 질문 0/5회")
+        self.assertContains(response, "오늘 남은 질문 0/20회")
         self.assertInHTML(
             '<button class="btn btn-primary" type="submit" id="rag-submit" disabled>AI에게 질문하기</button>',
             response.content.decode(),
         )
         response = self.client.post(self.url, {"question": "금리"})
-        self.assertContains(response, "오늘 남은 질문 0/5회", status_code=429)
+        self.assertContains(response, "오늘 남은 질문 0/20회", status_code=429)
 
     @patch("news.rag_views.get_today_rag_usage", side_effect=DatabaseError)
     def test_budget_read_failure_does_not_show_fake_count(self, usage):
         response = self.client.get(self.url)
         self.assertContains(response, "남은 질문 횟수 조회 불가")
-        self.assertNotContains(response, "오늘 남은 질문 5/5회")
+        self.assertNotContains(response, "오늘 남은 질문 20/20회")
 
     def test_demo_hides_shared_budget(self):
         demo = get_user_model().objects.create_user(username="rag-display-demo", is_demo=True)
@@ -116,7 +116,7 @@ class RAGAutoIndexTests(SimpleTestCase):
     def test_auto_index_is_bounded(self, index):
         index.return_value = {"indexed": 5, "unchanged": 2, "deferred": 3, "removed": 0}
         result = run_auto_rag_index()
-        index.assert_called_once_with(limit=5)
+        index.assert_called_once_with(limit=15)
         self.assertEqual(result["status"], "COMPLETED")
         self.assertEqual(result["deferred"], 3)
 
