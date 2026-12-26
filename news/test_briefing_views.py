@@ -200,6 +200,33 @@ class BriefingViewTests(TestCase):
         self.assertContains(response, "미완료 뉴스 1건은 반영되지 않았습니다.")
         self.assertContains(response, "분석 실패")
 
+    # AI가 작성한 요약에는 화면마다 AI 요약 표시를 함께 제공
+    def test_ai_summary_label(self):
+        label = (
+            '<span class="badge bg-light text-dark border me-1">'
+            'AI 요약</span>'
+        )
+        news = self.make_news(self.today)
+        self.make_briefing(self.today, [news])
+        for url in ("/", self.detail_url(self.today)):
+            with self.subTest(url=url):
+                self.assertContains(self.client.get(url), label, count=1)
+
+        # 요약이 없으면 표시하지 않음
+        News.objects.filter(pk=news.pk).update(summary="")
+        for url in ("/", self.detail_url(self.today)):
+            with self.subTest(url=url, summary=""):
+                self.assertNotContains(self.client.get(url), label)
+
+    # 분석이 완료되지 않은 뉴스에는 AI 요약 표시 없음
+    def test_dashboard_unanalyzed_has_no_ai_label(self):
+        self.make_news(
+            self.today,
+            summary="",
+            analysis_status=News.AnalysisStatus.SKIPPED,
+        )
+        self.assertNotContains(self.client.get("/"), "AI 요약")
+
     # 11. 잘못된 날짜 및 존재하지 않는 날짜
     def test_invalid_or_missing_date(self):
         for value in ("invalid", "2026-02-30", "20261216", self.today.isoformat()):

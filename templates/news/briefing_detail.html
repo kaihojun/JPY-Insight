@@ -40,7 +40,9 @@
                         <p class="briefing-meta mb-2">{% if item.published_at %}{{ item.published_at|localtime|date:"Y.m.d H:i" }} KST{% else %}발행일 미확인{% endif %}</p>
                     </div>
                 </div>
-                <p class="briefing-summary mb-2">{{ item.summary }}</p>
+                {% if item.summary %}
+                    <p class="briefing-summary mb-2"><span class="badge bg-light text-dark border me-1">AI 요약</span> {{ item.summary }}</p>
+                {% endif %}
                 <div class="briefing-empty mb-2">
                     <h6 class="fw-semibold small">엔화 영향 분석</h6>
                     <p class="briefing-summary mb-0">{{ item.analysis }}</p>

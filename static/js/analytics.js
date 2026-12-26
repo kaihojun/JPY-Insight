@@ -811,14 +811,23 @@
                 )
             );
 
-            detail.append(
-                element(
-                    'p',
-                    event.summary ||
-                    '저장된 AI 요약이 없습니다.',
-                    'an-wrap'
-                )
-            );
+            const summary = element('p', null, 'an-wrap');
+
+            if (event.summary) {
+                summary.append(
+                    element(
+                        'span',
+                        'AI 요약',
+                        'badge bg-light text-dark border me-1'
+                    ),
+                    ' ',
+                    event.summary
+                );
+            } else {
+                summary.textContent = '저장된 AI 요약이 없습니다.';
+            }
+
+            detail.append(summary);
 
             const grid = element(
                 'div',
