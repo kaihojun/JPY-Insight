@@ -87,6 +87,11 @@ class DailyAISchedulerTests(SimpleTestCase):
             "partial_sources": 0,
             "failed_sources": 0,
             "database_error_count": 0,
+            "sources": [
+                {"source_key": "BOJ", "status": "SUCCESS"},
+                {"source_key": "FED_MONETARY", "status": "SUCCESS"},
+                {"source_key": "BOK_MONETARY", "status": "SUCCESS"},
+            ],
         }
 
         self.analysis = make_analysis_summary()
@@ -158,13 +163,64 @@ class DailyAISchedulerTests(SimpleTestCase):
         self.mock_close_old.assert_called_once()
         self.mock_close_all.assert_called_once()
 
-    # 2. 뉴스 수집 실패 및 부분 실패
+    # 2-1. 일부 제공처 수집 실패는 브리핑 생성을 차단하지 않음
+    def test_some_sources_failed(self):
+
+        for failed_keys in (
+            ["BOJ"],
+            ["BOJ", "FED_MONETARY"],
+        ):
+
+            with self.subTest(failed_keys=failed_keys):
+
+                self.mock_analyze.reset_mock()
+                self.mock_briefing.reset_mock()
+
+                self.mock_collect.return_value = {
+                    **self.collection,
+                    "failed_sources": len(failed_keys),
+                    "successful_sources": 3 - len(failed_keys),
+                    "sources": [
+                        {
+                            **source,
+                            "status": (
+                                "FAILED"
+                                if source["source_key"] in failed_keys
+                                else "SUCCESS"
+                            ),
+                        }
+                        for source in self.collection["sources"]
+                    ],
+                }
+
+                with self.assertLogs(
+                    "news.scheduler",
+                    level="WARNING",
+                ) as logs:
+
+                    result = run_daily_ai_job()
+
+                self.assertEqual(result["status"], "CREATED")
+
+                self.mock_analyze.assert_called_once()
+
+                self.mock_briefing.assert_called_once_with(
+                    briefing_date=self.day,
+                )
+
+                # 실패한 제공처만 경고 로그에 기록
+                self.assertIn(
+                    f"(실패: {', '.join(failed_keys)})",
+                    logs.output[0],
+                )
+
+    # 2-2. 전체 수집 실패 및 DB 저장 오류는 중단
     def test_collection_failure(self):
 
         cases = [
             {
-                "failed_sources": 1,
-                "successful_sources": 2,
+                "failed_sources": 3,
+                "successful_sources": 0,
             },
             {
                 "partial_sources": 1,

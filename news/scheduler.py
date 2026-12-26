@@ -158,23 +158,33 @@ def run_daily_ai_job() -> dict:
 
         result["collection"] = collection
 
-        source_count = collection["source_count"]
-
-        collection_completed = (
-            source_count > 0
-            and collection["successful_sources"] == source_count
-            and collection["failed_sources"] == 0
+        # 일부 제공처의 수집 실패는 브리핑을 차단하지 않는다.
+        # 전체 수집 실패 또는 DB 저장 오류인 경우에만 중단한다.
+        collection_usable = (
+            collection["successful_sources"] > 0
             and collection["partial_sources"] == 0
             and collection["database_error_count"] == 0
         )
 
-        if not collection_completed:
+        if not collection_usable:
 
             result["status"] = (
                 "COLLECTION_INCOMPLETE"
             )
 
             return result
+
+        if collection["failed_sources"] > 0:
+
+            logger.warning(
+                "일부 제공처 수집 실패: "
+                "수집된 뉴스로 브리핑 생성 시도 (실패: %s)",
+                ", ".join(
+                    source["source_key"]
+                    for source in collection["sources"]
+                    if source["status"] == "FAILED"
+                ),
+            )
 
         # 3. 브리핑 기간 내 미분석 뉴스 처리
         analysis = analyze_pending_news(
