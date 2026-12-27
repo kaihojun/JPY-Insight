@@ -90,6 +90,55 @@ Manufacturing | 24 | 21 | 27 | 3 | 23 | -4 | 23 | 18 | 25 | 2 | 18 | -7 | 14 | 1
             "1,344.8",
         )
 
+    def test_bok_policy_uses_full_text(self):
+
+        text = "기준금리를 3.00%에서 3.25%로 인상하였다. 원/달러 1,344.8원"
+
+        self.assertEqual(
+            prepare_analysis_input(
+                "Bank of Korea",
+                text,
+                "https://www.bok.or.kr/portal/bbs/P0000559/view.do?nttId=1",
+            ),
+            text,
+        )
+
+    def test_bok_daily_market_sends_facts_and_commentary(self):
+
+        payload = json.loads(
+            prepare_analysis_input(
+                "Bank of Korea",
+                "일일 금융·외환시장 동향\n"
+                "◆ 환율 은 하락\n"
+                "환율 하락 [원/달러 1,344.8원(-5.2원)]\n"
+                "o 미달러화 약세 등으로 하락\n"
+                "주가·금리·환율 동향\n"
+                "외환시장팀(5837)\n[표 1]\n | 825 | ",
+                "https://www.bok.or.kr/portal/bbs/B0000348/view.do?nttId=1",
+            )
+        )
+
+        self.assertEqual(payload["facts"]["달러당 원화 환율"], "1,344.8")
+        self.assertTrue(payload["commentary"].startswith("◆"))
+        self.assertIn("미달러화 약세", payload["commentary"])
+
+        for excluded in ("외환시장팀", "[표 1]", "825"):
+
+            self.assertNotIn(excluded, payload["commentary"])
+
+    def test_bok_daily_market_without_commentary_uses_facts(self):
+
+        payload = json.loads(
+            prepare_analysis_input(
+                "Bank of Korea",
+                "◆ 형식이 바뀐 글 원/달러 1,344.8원(-5.2원)",
+                "https://www.bok.or.kr/portal/bbs/B0000348/view.do?nttId=1",
+            )
+        )
+
+        self.assertEqual(payload["data_type"], "partial_economic_facts")
+        self.assertNotIn("commentary", payload)
+
     def test_insufficient_facts(self):
 
         with self.assertRaises(AIArticlePolicyError):

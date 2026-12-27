@@ -1,12 +1,14 @@
 import json
 
 from datetime import datetime, timedelta, timezone
+from typing import get_args
 
 from django.test import SimpleTestCase
 
 from news.ai_schemas import (
     NewsAnalysisOutput,
     NewsAnalysisResponse,
+    NewsCategory,
     DailyBriefingOutput,
 )
 
@@ -453,6 +455,35 @@ class SystemInstructionTests(SimpleTestCase):
         self.assertIn(
             "JPY/KRW",
             COMMON_SYSTEM_INSTRUCTION,
+        )
+
+    def test_impact_is_based_on_yen(self):
+        """원화 강세 요인을 엔화 강세로 분류하지 않도록 안내한다."""
+
+        for rule in (
+            "원화가 아니라 엔화 기준",
+            "원화 강세 요인은 엔화 약세 요인(WEAK)",
+            "원화 약세 요인은 엔화 강세 요인(STRONG)",
+            "원/달러 환율은 원화와 달러의 비교일 뿐",
+            "미국의 금리 인상은 WEAK의 근거가 아니며",
+        ):
+
+            self.assertIn(rule, NEWS_ANALYSIS_SYSTEM_INSTRUCTION)
+
+    def test_categories_match_schema(self):
+        """안내하는 분류와 응답에서 허용하는 분류가 같다."""
+
+        section = NEWS_ANALYSIS_SYSTEM_INSTRUCTION.split(
+            "[경제 분야: category]"
+        )[1].split("[주요 경제 키워드")[0]
+
+        self.assertEqual(
+            tuple(
+                line[2:]
+                for line in section.splitlines()
+                if line.startswith("- ")
+            ),
+            get_args(NewsCategory),
         )
 
     # 15. Prompt와 응답 Schema 필드명 일치 확인

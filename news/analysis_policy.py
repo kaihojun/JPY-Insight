@@ -10,6 +10,8 @@ from news.constants import (
     BOK_APPROVED_ARTICLE_URLS,
 )
 
+from news.mof_statistics import split_release_date
+
 from news.document_client import (
     validate_document_url,
 )
@@ -27,6 +29,9 @@ def is_article_analysis_allowed(
 
     if source not in AI_ANALYSIS_SOURCE_POLICY:
         return False
+
+    if source == "Ministry of Finance Japan" and isinstance(url, str):
+        url, _ = split_release_date(url)
 
     try:
 

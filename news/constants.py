@@ -21,9 +21,13 @@ BRIEFING_LOOKBACK_HOURS = 24
 
 
 # 환율과 직접 관련된 일본 재무성 국제금융 발표 경로
-# (환율 개입 실적, 외환보유액, 국제금융 회의, 통화스와프)
+# (환율 개입 실적, 외환보유액, 국제금융 회의, 통화스와프,
+#  주간 증권투자, 세관 사이트의 월간 무역통계 속보)
 MOF_ARTICLE_PATH = re.compile(
-    r"/english/policy/international_policy/"
+    r"/toukei/shinbun/trade-st_e/(\d{4})/\1\d{2}4e\.html"
+    r"|/english/policy/international_policy/reference/"
+    r"itn_transactions_in_securities/week\.pdf"
+    r"|/english/policy/international_policy/"
     r"(?:reference/(?:feio|official_reserve_assets)"
     r"|convention|financial_cooperation_in_asia)/"
     r"(?:[A-Za-z0-9_-]+/)*"

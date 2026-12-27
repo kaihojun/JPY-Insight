@@ -140,7 +140,7 @@ flowchart TD
 | `FED_SPEECHES` | Federal Reserve | [연준 관계자 연설](https://www.federalreserve.gov/feeds/speeches.xml) | 활성 |
 | `BOK_MONETARY` | Bank of Korea | [통화정책 발표](https://www.bok.or.kr/portal/bbs/P0000559/news.rss?menuNo=200690) | 활성 |
 | `BOK_FOREIGN_EXCHANGE` | Bank of Korea | [금융외환시장](https://www.bok.or.kr/portal/bbs/B0000348/news.rss?menuNo=201109) | 활성 |
-| `MOF_INTERNATIONAL` | Ministry of Finance Japan | [환율 개입 실적·외환보유액·국제금융 회의](https://www.mof.go.jp/english/news.rss) | 활성 |
+| `MOF_INTERNATIONAL` | Ministry of Finance Japan | [환율 개입 실적·외환보유액·국제금융 회의·월간 무역통계·주간 증권투자](https://www.mof.go.jp/english/news.rss) | 활성 |
 | `BEA_NEWS` | Bureau of Economic Analysis | [미국 PCE 물가·GDP·무역](https://apps.bea.gov/rss/rss.xml) | 활성 |
 | `BLS_CPI`, `BLS_EMPLOYMENT` | Bureau of Labor Statistics | 물가·고용 | 비활성 |
 
@@ -209,9 +209,13 @@ flowchart LR
 ```
 
 - 미국 연준 통화정책 발표와 경제 키워드에 해당하는 공식 연설을 분석합니다. 별도 이용 제한 표시가 있는 원문은 제외합니다. BOJ·BOK는 별도의 원문 이용 정책 및 환경변수(`BOJ_AI_ENABLED`, `BOK_AI_ENABLED`)로 분석 범위를 제어합니다. 기본값은 false이며 수집 활성 여부와는 별개입니다.
+- 연준의 FOMC 의사록, 경제전망, 재할인율 의사록은 안내문에 연결된 실제 자료(HTML·PDF)를 분석합니다.
+- 일본은행이 매달 같은 주소에 올리는 지표는 주소 뒤에 발행일을 붙여 새 발표로 저장합니다.
+- 한국은행 통화정책 게시판의 글은 추출한 본문으로 분석하고, 일일 금융외환시장 동향은 코스피·국고채 금리·원/달러 환율 등 확인된 수치와 표를 뺀 설명 문장을 AI에 전달합니다. 설명 문장을 찾지 못하면 수치만 전달합니다.
 - 일본 재무성은 PDL1.0, 미국 경제분석국은 퍼블릭 도메인 안내에 따라 지정한 경로의 HTML 발표문만 분석하며, 일본 재무성 요약에는 이용 조건에 따라 출처와 AI 가공 사실을 표시합니다.
+- 일본 월간 무역통계(세관 사이트)와 주간 증권투자(PDF)는 표에서 총액과 주요 항목만 뽑아 한국어 이름을 붙인 뒤 분석합니다. 주간 증권투자는 매주 같은 주소를 사용하므로 발행일로 구분하며, 다음 주 자료로 교체된 뒤에는 분석하지 않습니다.
 - 공식 호스트·경로, 콘텐츠 형식 및 응답 크기를 검증하고 HTML 또는 PDF 본문을 추출합니다.
-- 일반 기사 본문은 최대 35,000자, PDF 본문은 최대 80,000자, AI 전체 입력 길이는 최대 100,000자로 제한합니다.
+- 일반 기사 본문은 최대 35,000자, PDF 본문과 FOMC 의사록은 최대 80,000자, AI 전체 입력 길이는 최대 100,000자로 제한합니다.
 - 한국어 제목, 요약, 주요 키워드, 경제 분야, 엔화 영향 및 판단 근거, 주요 이벤트 정보를 구조화하여 저장합니다.
 - Pydantic으로 필수 필드, 타입 및 허용 분류를 검증합니다. 형식 검증이 경제적 정확성을 보장하는 것은 아닙니다.
 - 한 실행당 최대 10건 분석, KST 날짜 기준 내부 요청 예산 32회(개별 뉴스 분석에 최대 30회, 브리핑용 2회 확보), 작업당 최대 2회 시도 예약을 적용합니다. 이는 실제 API 호출 횟수 또는 제공처 한도와 다른 내부 예산입니다.

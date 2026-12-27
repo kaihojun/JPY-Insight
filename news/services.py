@@ -1,5 +1,8 @@
 import logging
 
+from datetime import timedelta
+from urllib.parse import urlsplit
+
 from django.db import transaction, DatabaseError
 from django.utils import timezone
 
@@ -14,6 +17,8 @@ from .clients import (
 
 from .filters import filter_news_items
 
+from .mof_statistics import SECURITIES_PATH
+
 from .normalizers import (
     normalize_news_item,
     is_within_collection_window,
@@ -23,6 +28,10 @@ from .exceptions import NewsCollectionError
 
 
 logger = logging.getLogger(__name__)
+
+
+# 같은 주소의 발행일이 이보다 차이 나면 새 발표로 판단
+REUSED_URL_MIN_GAP = timedelta(days=7)
 
 
 # 수집 결과 집계에 사용할 필드
@@ -71,6 +80,55 @@ def save_news(normalized_item):
     )
 
     return news, created
+
+
+def separate_reused_url(normalized_item):
+    """
+    같은 주소에 새로 올라온 발표를 구분한다.
+
+    일본은행의 일부 월간 지표와 일본 재무성의 주간 증권투자는
+    같은 주소를 다시 사용하므로, 주소 뒤에 발행일을 붙여
+    별도 뉴스로 저장한다.
+    """
+
+    published_at = normalized_item["published_at"]
+
+    source = normalized_item["source"]
+    source_url = normalized_item["source_url"]
+
+    if published_at is None:
+        return normalized_item
+
+    release_date = timezone.localtime(published_at).date()
+
+    dated_item = {
+        **normalized_item,
+        "source_url": f"{source_url}#{release_date.isoformat()}",
+    }
+
+    # 매주 교체되는 자료는 항상 발행일로 구분
+    if (
+        source == "Ministry of Finance Japan"
+        and urlsplit(source_url).path == SECURITIES_PATH
+    ):
+        return dated_item
+
+    if source != "Bank of Japan":
+        return normalized_item
+
+    saved_at = (
+        News.objects.filter(source_url=source_url)
+        .values_list("published_at", flat=True)
+        .first()
+    )
+
+    if (
+        saved_at is None
+        or abs(published_at - saved_at) < REUSED_URL_MIN_GAP
+    ):
+        return normalized_item
+
+    return dated_item
 
 
 def mark_pending_if_analyzable(normalized_item):
@@ -165,7 +223,7 @@ def collect_news_for_source(source_key, *, now=None):
         try:
             news, created = save_news(
                 mark_pending_if_analyzable(
-                    normalized_item
+                    separate_reused_url(normalized_item)
                 )
             )
 

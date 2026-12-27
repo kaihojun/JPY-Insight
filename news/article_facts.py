@@ -1,7 +1,13 @@
 import json
 import re
 
+from urllib.parse import urlsplit
+
 from news.exceptions import AIArticlePolicyError
+
+
+# 한국은행 통화정책 게시판: 결정 이유가 중요하므로 본문 전체를 분석
+BOK_FULL_TEXT_PATH = "/portal/bbs/P0000559/view.do"
 
 
 NUMBER = r"[+-]?\d[\d,]*(?:\.\d+)?"
@@ -357,9 +363,22 @@ def extract_tankan_indicators(text: str) -> dict:
     return facts
 
 
+def extract_bok_commentary(text: str) -> str:
+    """일일 금융외환시장 동향에서 표 앞의 설명 문장만 추출한다."""
+
+    match = re.search(
+        r"◆.*?(?=주가\s*·\s*금리\s*·\s*환율\s*동향)",
+        text,
+        re.DOTALL,
+    )
+
+    return match.group().strip() if match else ""
+
+
 def prepare_analysis_input(
     source: str,
     article_text: str,
+    url: str = "",
 ) -> str:
     """기관별 Gemini 분석용 데이터를 구성한다."""
 
@@ -371,9 +390,17 @@ def prepare_analysis_input(
     }:
         return article_text
 
+    commentary = ""
+
     if source == "Bank of Korea":
 
+        if urlsplit(url).path == BOK_FULL_TEXT_PATH:
+            return article_text
+
+        # 일일 금융외환시장 동향은 확인된 수치와 설명 문장을 사용
+        # 설명 문장을 찾지 못하면 수치만 전달
         facts = extract_bok_facts(article_text)
+        commentary = extract_bok_commentary(article_text)
 
     elif source == "Bank of Japan":
 
@@ -389,6 +416,27 @@ def prepare_analysis_input(
 
         raise AIArticlePolicyError(
             "확인 가능한 경제지표를 추출하지 못했습니다."
+        )
+
+    if commentary:
+
+        return json.dumps(
+            {
+                "source": source,
+                "data_type": "economic_facts_with_commentary",
+                "facts": facts,
+                "commentary": commentary,
+                "notice": (
+                    "원문에서 추출한 통계값과 설명 문장입니다. "
+                    "수치는 facts를 기준으로 쓰고, 변동 이유는 "
+                    "commentary에 있는 내용만 사용하세요. "
+                    "제공되지 않은 정책, 원인 및 환율 방향을 "
+                    "추정하여 사실처럼 작성하지 마세요."
+                ),
+            },
+            ensure_ascii=False,
+            indent=2,
+            allow_nan=False,
         )
 
     return json.dumps(

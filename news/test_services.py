@@ -420,6 +420,55 @@ class NewsServiceTests(TestCase):
             News.objects.count(), 1
         )
 
+    def collect_same_url(self, mock_fetch, source_key, url):
+        """같은 주소에 한 달 간격으로 올라온 두 발표를 두 번 수집한다."""
+
+        mock_fetch.return_value = [
+            make_news_item(
+                source_key=source_key,
+                title="Indicators for Core CPI",
+                source_url=url,
+                published_raw=(
+                    TEST_NOW - timedelta(days=days)
+                ).isoformat(),
+            )
+            for days in (1, 28)
+        ]
+
+        return [
+            collect_news_for_source(source_key, now=TEST_NOW)
+            for _ in range(2)
+        ]
+
+    @patch("news.services.fetch_rss_feed")
+    def test_boj_reused_url_saves_new_release(self, mock_fetch):
+
+        url = "https://www.boj.or.jp/en/research/cpi/index.htm"
+
+        first, second = self.collect_same_url(mock_fetch, "BOJ", url)
+
+        self.assertEqual(first["created_count"], 2)
+        self.assertEqual(second["created_count"], 0)
+        self.assertEqual(second["duplicate_count"], 2)
+        self.assertEqual(News.objects.count(), 2)
+
+        self.assertTrue(all(
+            saved.split("#")[0] == url
+            for saved in News.objects.values_list("source_url", flat=True)
+        ))
+
+    @patch("news.services.fetch_rss_feed")
+    def test_other_source_same_url_stays_duplicate(self, mock_fetch):
+
+        first, _ = self.collect_same_url(
+            mock_fetch,
+            "FED_MONETARY",
+            "https://example.com/news/1",
+        )
+
+        self.assertEqual(first["created_count"], 1)
+        self.assertEqual(first["duplicate_count"], 1)
+
     @patch("news.services.fetch_rss_feed")
     def test_missing_published_date(self, mock_fetch):
 

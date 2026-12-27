@@ -9,7 +9,9 @@ HIGHLIGHT_COUNT = 3
 HIGHLIGHT_JAPAN_COUNT = 2
 JAPAN_SOURCES = ("Bank of Japan", "Ministry of Finance Japan")
 
-# 매일 나오는 시장 정리 자료는 AI 판단과 관계없이 주요 이벤트에서 제외
+# 매일·매주 나오는 정기 자료는 AI 판단과 관계없이 주요 이벤트에서 제외
 ROUTINE_REPORTS = (
     ("Bank of Korea", "일일 금융외환시장 동향"),
+    ("Ministry of Finance Japan",
+     "International Transactions in Securities (Weekly"),
 )

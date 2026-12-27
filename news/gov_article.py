@@ -2,6 +2,8 @@
 
 import re
 
+from urllib.parse import urlsplit
+
 from bs4 import BeautifulSoup
 
 from news.analysis_policy import validate_article_analysis_policy
@@ -11,7 +13,20 @@ from news.constants import (
     AI_ARTICLE_MIN_CHARS,
 )
 
-from news.document_client import request_html_document
+from news.document_client import (
+    request_html_document,
+    request_pdf_document,
+)
+
+from news.mof_statistics import (
+    SECURITIES_PATH,
+    TRADE_PATH,
+    extract_securities_text,
+    extract_trade_text,
+    split_release_date,
+)
+
+from news.pdf_parser import extract_pdf_text
 
 from news.exceptions import (
     AIArticleFetchError,
@@ -105,6 +120,24 @@ def fetch_gov_article_text(source: str, url: str) -> str:
     """허용된 공식 발표문을 요청하고 본문을 추출한다."""
 
     validate_article_analysis_policy(source, url)
+
+    path = urlsplit(url).path
+
+    if path == SECURITIES_PATH:
+
+        url, release_date = split_release_date(url)
+
+        return extract_securities_text(
+            extract_pdf_text(request_pdf_document(source, url)),
+            release_date,
+        )
+
+    if TRADE_PATH.fullmatch(path):
+
+        return extract_trade_text(
+            request_html_document(source, url),
+            url,
+        )
 
     return extract_gov_article_text(
         source,

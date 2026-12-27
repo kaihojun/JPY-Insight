@@ -39,6 +39,8 @@ OFFICIAL_DOCUMENT_HOSTS = {
 
     "Ministry of Finance Japan": frozenset({
         "www.mof.go.jp",
+        # 재무성 무역통계를 게시하는 일본 세관 (동일한 PDL1.0 적용)
+        "www.customs.go.jp",
     }),
 
     "Bureau of Economic Analysis": frozenset({

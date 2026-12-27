@@ -2,6 +2,18 @@ import re
 
 from news.boj_article import fetch_boj_article_text
 from news.bok_article import fetch_bok_article_text
+from news.document_client import (
+    request_html_document,
+    request_pdf_document,
+)
+from news.fed_documents import (
+    FED_DISCOUNT_RATE_PATH,
+    FED_PROJECTIONS_PATH,
+    extract_fed_projections_text,
+    find_fed_linked_url,
+    remove_minutes_attendance,
+)
+from news.pdf_parser import extract_pdf_text
 from news.gov_article import (
     GOV_ARTICLE_SELECTORS,
     fetch_gov_article_text,
@@ -19,6 +31,7 @@ from news.constants import (
     AI_ARTICLE_MIN_CHARS,
     AI_ARTICLE_MAX_CHARS,
     AI_ARTICLE_MAX_RESPONSE_SIZE,
+    AI_PDF_MAX_CHARS,
     FED_SPEECH_PATH,
 )
 
@@ -210,6 +223,8 @@ def request_article_html(
 
 def extract_article_text(
     html: bytes,
+    *,
+    max_chars: int = AI_ARTICLE_MAX_CHARS,
 ) -> str:
     """
     미국 연준 공식 발표문에서 본문을 추출한다.
@@ -282,13 +297,49 @@ def extract_article_text(
             "AI 분석에 필요한 원문 정보가 부족합니다."
         )
 
-    if len(content) > AI_ARTICLE_MAX_CHARS:
+    if len(content) > max_chars:
 
         raise AIArticlePolicyError(
             "AI 분석용 원문 길이 제한을 초과했습니다."
         )
 
     return content
+
+
+def fetch_fed_linked_text(source: str, url: str) -> str:
+    """안내문에 연결된 의사록 또는 경제전망의 본문을 추출한다."""
+
+    path = urlsplit(url).path
+
+    if FED_DISCOUNT_RATE_PATH.fullmatch(path):
+
+        text = extract_pdf_text(
+            request_pdf_document(source, url)
+        )
+
+    elif FED_PROJECTIONS_PATH.fullmatch(path):
+
+        text = extract_fed_projections_text(
+            request_html_document(source, url)
+        )
+
+    else:
+
+        # 의사록은 일반 발표문보다 길어 PDF와 같은 길이 제한을 적용
+        text = remove_minutes_attendance(
+            extract_article_text(
+                request_html_document(source, url),
+                max_chars=AI_PDF_MAX_CHARS,
+            )
+        )
+
+    if RIGHTS_MARKERS.search(text):
+
+        raise AIArticlePolicyError(
+            "별도 저작물 이용 제한 표시를 확인해야 합니다."
+        )
+
+    return text
 
 
 def fetch_fed_article_text(source: str, url: str) -> str:
@@ -300,6 +351,13 @@ def fetch_fed_article_text(source: str, url: str) -> str:
         source,
         url,
     )
+
+    # 의사록과 경제전망은 안내문이 아닌 실제 자료를 분석
+    linked_url = find_fed_linked_url(html, url)
+
+    if linked_url:
+
+        return fetch_fed_linked_text(source, linked_url)
 
     return extract_article_text(
         html

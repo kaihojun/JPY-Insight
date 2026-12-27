@@ -425,6 +425,7 @@ def _run_analysis_batch(
             article_text = prepare_analysis_input(
                 news.source,
                 article_text,
+                news.source_url,
             )
 
             # 동일 분석 입력의 분석 완료 여부 확인

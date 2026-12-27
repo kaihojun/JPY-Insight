@@ -3,6 +3,8 @@ from io import BytesIO
 import feedparser
 import requests
 
+from .mof_statistics import resolve_statistics_url
+
 from .constants import (
     NEWS_SOURCES,
     NEWS_REQUEST_TIMEOUT,
@@ -171,6 +173,12 @@ def extract_news_item(entry, source_key):
     # BEA RSS 일부 항목의 누락된 프로토콜 보완
     if source_url.startswith("www."):
         source_url = f"https://{source_url}"
+
+    if source_key == "MOF_INTERNATIONAL":
+        source_url = resolve_statistics_url(
+            get_entry_text(entry, "title"),
+            source_url,
+        )
 
     return {
         "source_key": source_key,
