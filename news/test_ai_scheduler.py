@@ -1,6 +1,6 @@
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from io import StringIO
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 from django.core.management import call_command
 from django.test import SimpleTestCase
@@ -139,21 +139,34 @@ class DailyAISchedulerTests(SimpleTestCase):
 
         self.assertEqual(
             [
-                call[0]
-                for call in manager.mock_calls
+                mock_call[0]
+                for mock_call in manager.mock_calls
             ],
             [
                 "collect",
                 "analyze",
                 "briefing",
+                "analyze",
                 "index",
             ],
         )
 
-        self.mock_analyze.assert_called_once_with(
-            period_start=self.start,
-            period_end=self.end,
-            retry_failed=False,
+        # 당일 뉴스를 먼저 분석하고, 브리핑 후 이전 30일을 분석
+        self.assertEqual(
+            self.mock_analyze.call_args_list,
+            [
+                call(
+                    period_start=self.start,
+                    period_end=self.end,
+                    retry_failed=False,
+                ),
+                call(
+                    period_start=self.start - timedelta(days=30),
+                    period_end=self.start,
+                    retry_failed=False,
+                    exclude_final_skips=True,
+                ),
+            ],
         )
 
         self.mock_briefing.assert_called_once_with(
@@ -202,7 +215,8 @@ class DailyAISchedulerTests(SimpleTestCase):
 
                 self.assertEqual(result["status"], "CREATED")
 
-                self.mock_analyze.assert_called_once()
+                # 당일 분석 + 놓친 뉴스 분석
+                self.assertEqual(self.mock_analyze.call_count, 2)
 
                 self.mock_briefing.assert_called_once_with(
                     briefing_date=self.day,
@@ -257,8 +271,23 @@ class DailyAISchedulerTests(SimpleTestCase):
     # 3. API 사용량 제한 등에도 브리핑 서비스에 최종 판단 위임
     def test_analysis_stopped(self):
         self.analysis["stop_reason"] = "AIRateLimitError"
-        self.assertEqual(run_daily_ai_job()["status"], "CREATED")
+        result = run_daily_ai_job()
+        self.assertEqual(result["status"], "CREATED")
         self.mock_briefing.assert_called_once_with(briefing_date=self.day)
+
+        # 당일 분석이 멈춘 날에는 놓친 뉴스를 추가로 요청하지 않음
+        self.assertIsNone(result["catch_up"])
+        self.mock_analyze.assert_called_once()
+
+    # 놓친 뉴스 분석이 실패해도 브리핑과 인덱싱 유지
+    def test_catch_up_failure_keeps_briefing(self):
+        self.mock_analyze.side_effect = [
+            self.analysis, RuntimeError("test")
+        ]
+        result = run_daily_ai_job()
+        self.assertEqual(result["status"], "CREATED")
+        self.assertEqual(result["catch_up"], {"status": "FAILED"})
+        self.mock_index.assert_called_once()
 
     # 4. 개별 뉴스 분석 실패로 브리핑 생성을 차단하지 않음
     def test_analysis_failed(self):

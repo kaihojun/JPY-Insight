@@ -5,6 +5,8 @@ from django.utils import timezone
 
 from .models import News
 
+from .analysis_policy import is_article_analysis_allowed
+
 from .clients import (
     fetch_rss_feed,
     get_enabled_sources,
@@ -69,6 +71,27 @@ def save_news(normalized_item):
     )
 
     return news, created
+
+
+def mark_pending_if_analyzable(normalized_item):
+    """AI 분석이 허용된 새 뉴스를 분석 대기로 표시한다."""
+
+    # 발행일이 없는 뉴스는 AI 분석 대상이 되지 않는다.
+    if (
+        normalized_item["published_at"] is not None
+        and is_article_analysis_allowed(
+            normalized_item["source"],
+            normalized_item["source_url"],
+        )
+    ):
+
+        normalized_item.update({
+            "analysis_allowed": True,
+            "analysis_status": News.AnalysisStatus.PENDING,
+            "analysis_note": "",
+        })
+
+    return normalized_item
 
 
 def collect_news_for_source(source_key, *, now=None):
@@ -141,7 +164,9 @@ def collect_news_for_source(source_key, *, now=None):
         # 4. 중복 검사 및 DB 저장
         try:
             news, created = save_news(
-                normalized_item
+                mark_pending_if_analyzable(
+                    normalized_item
+                )
             )
 
         except DatabaseError:

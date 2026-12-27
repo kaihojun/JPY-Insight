@@ -415,6 +415,11 @@ AI_ARTICLE_MAX_RESPONSE_SIZE = 2 * 1024 * 1024
 
 AI_ANALYSIS_LOCK_FILENAME = ".ai-analysis.lock"
 
+# 이용 조건 또는 본문 부족으로 최종 제외한 뉴스의 메시지
+FINAL_SKIP_NOTE = (
+    "원문 이용 정책 또는 분석 정보 조건 미충족"
+)
+
 
 # AI 분석을 허용하는 미국 연준 공식 연설문 경로
 # 연준 자료는 별도 표시가 없으면 자유롭게 이용할 수 있으며,

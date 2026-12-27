@@ -21,6 +21,8 @@ from news.analysis_services import (
     save_analysis_result,
 )
 
+from news.constants import FINAL_SKIP_NOTE
+
 from news.exceptions import (
     AIBudgetExceededError,
     AIArticlePolicyError,
@@ -724,6 +726,37 @@ class AnalysisCandidatePolicyTests(TestCase):
         )
 
         self.assertIn(news, candidates)
+
+    def test_catch_up_skips_final_exclusion(self):
+
+        missed = self.create_news(
+            "Federal Reserve",
+            self.FED_URL,
+            days_ago=3,
+        )
+
+        rejected = self.create_news(
+            "Federal Reserve",
+            self.FED_URL.replace(".htm", "1.htm"),
+            days_ago=3,
+        )
+
+        News.objects.filter(pk=rejected.pk).update(
+            analysis_note=FINAL_SKIP_NOTE,
+        )
+
+        self.assertCountEqual(
+            get_analysis_candidates(now=self.now),
+            [missed, rejected],
+        )
+
+        self.assertCountEqual(
+            get_analysis_candidates(
+                now=self.now,
+                exclude_final_skips=True,
+            ),
+            [missed],
+        )
 
     def test_unapproved_boj_excluded(self):
 

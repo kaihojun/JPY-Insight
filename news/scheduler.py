@@ -1,4 +1,5 @@
 import logging
+from datetime import timedelta
 
 from django.db import (
     close_old_connections,
@@ -14,6 +15,7 @@ from news.briefing_services import (
     create_daily_briefing,
 )
 
+from .constants import NEWS_LOOKBACK_DAYS
 from .services import collect_news
 from . import rag
 
@@ -115,10 +117,45 @@ def run_auto_rag_index():
     return {"status": "COMPLETED", **result}
 
 
+def run_catch_up_analysis(period_start):
+    """
+    스케줄러 중단 등으로 제때 분석하지 못한 이전 뉴스를 분석한다.
+
+    브리핑 생성 후 남은 일별 예산만 사용하며,
+    실패해도 이미 만든 브리핑 결과에 영향을 주지 않는다.
+    """
+
+    try:
+
+        result = analyze_pending_news(
+            period_start=(
+                period_start - timedelta(
+                    days=NEWS_LOOKBACK_DAYS
+                )
+            ),
+            period_end=period_start,
+            retry_failed=False,
+            exclude_final_skips=True,
+        )
+
+    except Exception as exc:
+
+        logger.warning(
+            "놓친 뉴스 분석 실패: %s",
+            type(exc).__name__,
+        )
+
+        return {"status": "FAILED"}
+
+    logger.info("놓친 뉴스 분석 결과: %s", result)
+
+    return {"status": "COMPLETED", **result}
+
+
 def run_daily_ai_job() -> dict:
     """
-    최신 뉴스 수집, 개별 AI 분석,
-    일별 브리핑 생성 및 선택 RAG 인덱싱을 순서대로 실행한다.
+    최신 뉴스 수집, 개별 AI 분석, 일별 브리핑 생성,
+    놓친 뉴스 분석 및 선택 RAG 인덱싱을 순서대로 실행한다.
     """
 
     result = {
@@ -127,6 +164,7 @@ def run_daily_ai_job() -> dict:
         "collection": None,
         "analysis": None,
         "briefing": None,
+        "catch_up": None,
         "rag_index": None,
     }
 
@@ -213,6 +251,14 @@ def run_daily_ai_job() -> dict:
         result["briefing"] = briefing
 
         result["status"] = briefing["status"]
+
+        # 6. 이전에 놓친 뉴스 분석
+        # 예산 초과나 API 오류로 멈춘 날에는 추가로 요청하지 않는다.
+        if not analysis["stop_reason"]:
+
+            result["catch_up"] = run_catch_up_analysis(
+                period_start
+            )
 
         # Briefing first: it retains priority over optional embedding calls.
         # Process eligible backlog too, even if no new analysis was completed.

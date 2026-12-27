@@ -27,6 +27,7 @@ from news.constants import (
     AI_NEWS_SCAN_LIMIT,
     AI_ANALYSIS_LOCK_FILENAME,
     AI_ANALYSIS_SOURCE_POLICY,
+    FINAL_SKIP_NOTE,
 )
 
 from news.exceptions import (
@@ -80,6 +81,7 @@ def get_analysis_candidates(
     retry_failed=False,
     period_start=None,
     period_end=None,
+    exclude_final_skips=False,
 ):
     """
     최근 수집 기간 내의 미분석 뉴스를 조회한다.
@@ -164,6 +166,14 @@ def get_analysis_candidates(
         analysis_status=News.AnalysisStatus.SKIPPED,
         analysis_note=DUPLICATE_ARTICLE_NOTE,
     )
+
+    # 자동 재시도에서는 최종 제외된 뉴스를 다시 내려받지 않는다.
+    if exclude_final_skips:
+
+        queryset = queryset.exclude(
+            analysis_status=News.AnalysisStatus.SKIPPED,
+            analysis_note=FINAL_SKIP_NOTE,
+        )
 
     queryset = queryset.order_by(
         "-published_at",
@@ -354,6 +364,7 @@ def _run_analysis_batch(
     summary: dict,
     period_start=None,
     period_end=None,
+    exclude_final_skips=False,
 ):
     """
     Lock을 획득한 상태에서만 실행하는 내부 함수.
@@ -376,6 +387,7 @@ def _run_analysis_batch(
             retry_failed=retry_failed,
             period_start=period_start,
             period_end=period_end,
+            exclude_final_skips=exclude_final_skips,
         )[:AI_NEWS_SCAN_LIMIT]
     )
 
@@ -456,10 +468,7 @@ def _run_analysis_batch(
             update_analysis_state(
                 news.id,
                 status=News.AnalysisStatus.SKIPPED,
-                note=(
-                    "원문 이용 정책 또는 "
-                    "분석 정보 조건 미충족"
-                ),
+                note=FINAL_SKIP_NOTE,
                 analysis_allowed=False,
             )
 
@@ -628,6 +637,7 @@ def analyze_pending_news(
     retry_failed=False,
     period_start=None,
     period_end=None,
+    exclude_final_skips=False,
 ) -> dict:
     """
     개별 뉴스 분석 작업을 실행한다.
@@ -666,6 +676,7 @@ def analyze_pending_news(
                 summary=summary,
                 period_start=period_start,
                 period_end=period_end,
+                exclude_final_skips=exclude_final_skips,
             )
 
     except Timeout:

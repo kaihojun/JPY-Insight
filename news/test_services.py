@@ -87,6 +87,49 @@ class NewsServiceTests(TestCase):
             News.AnalysisStatus.SKIPPED,
         )
 
+    def test_collected_news_status_follows_policy(self):
+        """분석이 허용된 뉴스만 분석 대기로 저장한다."""
+
+        bok_url = (
+            "https://www.bok.or.kr/portal/bbs/B0000348/"
+            "view.do?nttId={}&menuNo=201109"
+        )
+
+        cases = (
+            (True, 1, News.AnalysisStatus.PENDING, ""),
+            (
+                False, 2, News.AnalysisStatus.SKIPPED,
+                "AI 분석 이용 허용 범위 미확인",
+            ),
+        )
+
+        for allowed, number, status, note in cases:
+
+            with self.subTest(allowed=allowed), patch.dict(
+                "news.analysis_policy.AI_ANALYSIS_SOURCE_POLICY",
+                {"Bank of Korea": allowed},
+            ), patch(
+                "news.services.fetch_rss_feed",
+                return_value=[make_news_item(
+                    source_key="BOK_FOREIGN_EXCHANGE",
+                    source="Bank of Korea",
+                    title="일일 금융외환시장 동향",
+                    source_url=bok_url.format(number),
+                )],
+            ):
+
+                collect_news_for_source(
+                    "BOK_FOREIGN_EXCHANGE", now=TEST_NOW
+                )
+
+                news = News.objects.get(
+                    source_url__contains=f"nttId={number}"
+                )
+
+                self.assertEqual(news.analysis_status, status)
+                self.assertEqual(news.analysis_note, note)
+                self.assertIs(news.analysis_allowed, allowed)
+
     def test_duplicate_news(self):
 
         normalized = normalize_news_item(

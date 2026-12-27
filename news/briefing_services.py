@@ -28,6 +28,7 @@ from news.analysis_policy import (
 from news.ai_schemas import NewsAnalysisResponse
 
 from news.constants import (
+    FINAL_SKIP_NOTE,
     BRIEFING_LOOKBACK_HOURS,
     AI_ANALYSIS_LOCK_FILENAME,
 )
@@ -57,13 +58,6 @@ logger = logging.getLogger(__name__)
 BRIEFING_CUTOFF_TIME = time(
     hour=9,
     minute=0,
-)
-
-
-# STEP 07에서 이용 조건 또는 본문 부족으로
-# 분석 대상에서 최종 제외했을 때 사용하는 메시지
-FINAL_SKIP_NOTE = (
-    "원문 이용 정책 또는 분석 정보 조건 미충족"
 )
 
 
