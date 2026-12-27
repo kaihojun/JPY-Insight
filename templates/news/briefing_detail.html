@@ -42,6 +42,7 @@
                 </div>
                 {% if item.summary %}
                     <p class="briefing-summary mb-2"><span class="badge bg-light text-dark border me-1">AI 요약</span> {{ item.summary }}</p>
+                    {% include "news/source_notice.html" with source=item.source only %}
                 {% endif %}
                 <div class="briefing-empty mb-2">
                     <h6 class="fw-semibold small">엔화 영향 분석</h6>

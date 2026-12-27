@@ -20,6 +20,31 @@ NEWS_LOOKBACK_DAYS = 30
 BRIEFING_LOOKBACK_HOURS = 24
 
 
+# 환율과 직접 관련된 일본 재무성 국제금융 발표 경로
+# (환율 개입 실적, 외환보유액, 국제금융 회의, 통화스와프)
+MOF_ARTICLE_PATH = re.compile(
+    r"/english/policy/international_policy/"
+    r"(?:reference/(?:feio|official_reserve_assets)"
+    r"|convention|financial_cooperation_in_asia)/"
+    r"(?:[A-Za-z0-9_-]+/)*"
+    r"(?!index\.)[A-Za-z0-9_-]+\.html?",
+    re.ASCII,
+)
+
+# 미국 경제분석국의 전국 단위 물가·성장·무역 발표 경로
+# (주·카운티별 통계 및 연간 부가 통계 제외)
+BEA_ARTICLE_PATH = re.compile(
+    r"/news/\d{4}/"
+    r"(?:personal-income-and-outlays"
+    r"|(?:gdp|gross-domestic-product)-"
+    r"(?:advance|initial|second|third|updated|\d)"
+    r"|us-international-trade-goods-and-services"
+    r"|us-international-transactions)"
+    r"[a-z0-9-]*",
+    re.ASCII,
+)
+
+
 # ==================================================
 # 뉴스 제공처 설정
 # ==================================================
@@ -100,6 +125,28 @@ NEWS_SOURCES = {
         "enabled": True,
         "collect_excerpt": False,
         "analysis_candidate": False,
+    },
+
+    # 일본 재무성: 국채 입찰 등을 제외하고 국제금융 자료만 수집
+    "MOF_INTERNATIONAL": {
+        "name": "Ministry of Finance Japan",
+        "url": "https://www.mof.go.jp/english/news.rss",
+        "language": "en",
+        "enabled": True,
+        "collect_excerpt": False,
+        "analysis_candidate": True,
+        "article_path": MOF_ARTICLE_PATH,
+    },
+
+    # 미국 경제분석국: 전국 단위 주요 지표만 수집
+    "BEA_NEWS": {
+        "name": "Bureau of Economic Analysis",
+        "url": "https://apps.bea.gov/rss/rss.xml",
+        "language": "en",
+        "enabled": True,
+        "collect_excerpt": True,
+        "analysis_candidate": True,
+        "article_path": BEA_ARTICLE_PATH,
     },
 }
 
@@ -324,6 +371,8 @@ ECONOMIC_FEED_SOURCES = {
     "BLS_EMPLOYMENT",
     "BOK_MONETARY",
     "BOK_FOREIGN_EXCHANGE",
+    "MOF_INTERNATIONAL",
+    "BEA_NEWS",
 }
 
 
@@ -442,6 +491,12 @@ AI_ANALYSIS_SOURCE_POLICY = {
     "Bank of Korea": (
         os.getenv("BOK_AI_ENABLED", "false").lower() == "true"
     ),
+
+    # 공공데이터 이용규칙(PDL1.0): 출처와 가공 사실 표시 필요
+    "Ministry of Finance Japan": True,
+
+    # 별도 표시가 없으면 퍼블릭 도메인
+    "Bureau of Economic Analysis": True,
 }
 
 

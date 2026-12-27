@@ -829,6 +829,22 @@
 
             detail.append(summary);
 
+            // 원문 이용 조건에 따른 출처 및 가공 표시
+            const notices = {
+                'Ministry of Finance Japan':
+                    '출처: 일본 재무성 웹사이트, PDL1.0. ' +
+                    '원문을 JPY Insight가 AI로 가공해 작성했습니다.',
+                'Bureau of Economic Analysis':
+                    'Source: U.S. Bureau of Economic Analysis. ' +
+                    '원문을 JPY Insight가 AI로 가공해 작성했습니다.'
+            };
+
+            if (event.summary && notices[event.source]) {
+                detail.append(
+                    element('p', notices[event.source], 'an-note')
+                );
+            }
+
             const grid = element(
                 'div',
                 null,

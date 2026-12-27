@@ -363,8 +363,12 @@ def prepare_analysis_input(
 ) -> str:
     """기관별 Gemini 분석용 데이터를 구성한다."""
 
-    # 기존 미국 연준 분석 방식 유지
-    if source == "Federal Reserve":
+    # 원문 전체를 분석할 수 있는 기관
+    if source in {
+        "Federal Reserve",
+        "Ministry of Finance Japan",
+        "Bureau of Economic Analysis",
+    }:
         return article_text
 
     if source == "Bank of Korea":

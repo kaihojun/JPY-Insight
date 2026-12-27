@@ -2,6 +2,10 @@ import re
 
 from news.boj_article import fetch_boj_article_text
 from news.bok_article import fetch_bok_article_text
+from news.gov_article import (
+    GOV_ARTICLE_SELECTORS,
+    fetch_gov_article_text,
+)
 from urllib.parse import urlsplit
 
 import requests
@@ -324,6 +328,14 @@ def fetch_article_text(source: str, url: str) -> str:
     if source == "Bank of Korea":
 
         return fetch_bok_article_text(
+            url,
+        )
+
+    # 일본 재무성, 미국 경제분석국
+    if source in GOV_ARTICLE_SELECTORS:
+
+        return fetch_gov_article_text(
+            source,
             url,
         )
 

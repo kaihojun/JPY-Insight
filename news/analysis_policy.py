@@ -3,7 +3,9 @@ from urllib.parse import urlsplit
 
 from news.constants import (
     AI_ANALYSIS_SOURCE_POLICY,
+    BEA_ARTICLE_PATH,
     FED_SPEECH_PATH,
+    MOF_ARTICLE_PATH,
     BOJ_APPROVED_ARTICLE_URLS,
     BOK_APPROVED_ARTICLE_URLS,
 )
@@ -84,6 +86,20 @@ def is_article_analysis_allowed(
             return True
 
         return AI_ANALYSIS_SOURCE_POLICY[source]
+
+    # 일본 재무성 및 미국 경제분석국
+    article_path = {
+        "Ministry of Finance Japan": MOF_ARTICLE_PATH,
+        "Bureau of Economic Analysis": BEA_ARTICLE_PATH,
+    }.get(source)
+
+    if article_path is not None:
+
+        return (
+            AI_ANALYSIS_SOURCE_POLICY[source]
+            and article_path.fullmatch(parsed.path) is not None
+            and not parsed.query
+        )
 
     return False
 

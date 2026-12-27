@@ -200,6 +200,14 @@
 
                                 한국은행 (BOK)
 
+                            {% elif source_name == "Ministry of Finance Japan" %}
+
+                                일본 재무성 (MOF)
+
+                            {% elif source_name == "Bureau of Economic Analysis" %}
+
+                                미국 경제분석국 (BEA)
+
                             {% elif source_name == "Bureau of Labor Statistics" %}
 
                                 미국 노동통계국 (BLS)
@@ -433,6 +441,8 @@
                         <p class="mb-0">
                             {{ item.summary|default:"요약 정보 없음" }}
                         </p>
+
+                        {% include "news/source_notice.html" with source=item.source only %}
 
                     </div>
 

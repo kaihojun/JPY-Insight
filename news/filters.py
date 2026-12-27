@@ -2,6 +2,7 @@ import re
 import unicodedata
 
 from html import unescape
+from urllib.parse import urlsplit
 
 from django.utils.html import strip_tags
 
@@ -101,6 +102,20 @@ def evaluate_news_relevance(item):
     if not title:
         result["reason"] = "EMPTY_TITLE"
         return result
+
+    # 여러 분야가 섞인 피드는 지정한 자료 경로만 허용
+    article_path = NEWS_SOURCES[source_key].get("article_path")
+
+    if article_path is not None:
+
+        try:
+            path = urlsplit(item.get("source_url", "")).path
+        except ValueError:
+            path = ""
+
+        if article_path.fullmatch(path) is None:
+            result["reason"] = "UNSUPPORTED_PATH"
+            return result
 
     # 공지성 게시물 검사
     excluded_keywords = find_matching_keywords(

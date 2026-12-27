@@ -36,6 +36,14 @@ OFFICIAL_DOCUMENT_HOSTS = {
     "Federal Reserve": frozenset({
         "www.federalreserve.gov",
     }),
+
+    "Ministry of Finance Japan": frozenset({
+        "www.mof.go.jp",
+    }),
+
+    "Bureau of Economic Analysis": frozenset({
+        "www.bea.gov",
+    }),
 }
 
 

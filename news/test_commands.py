@@ -78,6 +78,8 @@ class NewsCommandTests(SimpleTestCase):
             "FED_SPEECHES",
             "BOK_MONETARY",
             "BOK_FOREIGN_EXCHANGE",
+            "MOF_INTERNATIONAL",
+            "BEA_NEWS",
         ]
 
         mock_collect.return_value = make_summary(

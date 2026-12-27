@@ -166,13 +166,19 @@ def extract_news_item(entry, source_key):
             "summary"
         )
 
+    source_url = get_entry_text(entry, "link")
+
+    # BEA RSS 일부 항목의 누락된 프로토콜 보완
+    if source_url.startswith("www."):
+        source_url = f"https://{source_url}"
+
     return {
         "source_key": source_key,
         "source": source["name"],
         "language": source["language"],
 
         "title": get_entry_text(entry, "title"),
-        "source_url": get_entry_text(entry, "link"),
+        "source_url": source_url,
         "source_excerpt": source_excerpt,
 
         "published_raw": get_entry_text(

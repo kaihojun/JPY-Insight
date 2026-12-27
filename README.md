@@ -131,7 +131,7 @@ flowchart TD
 
 ### 경제 뉴스
 
-현재 **3개 공식 경제기관의 RSS 피드 5개**를 활성화하여 사용합니다.
+현재 **5개 공식 경제기관의 RSS 피드 7개**를 활성화하여 사용합니다.
 
 | RSS 식별자 | 기관 | 데이터 | 수집 상태 |
 |---|---|---|---|
@@ -140,6 +140,8 @@ flowchart TD
 | `FED_SPEECHES` | Federal Reserve | [연준 관계자 연설](https://www.federalreserve.gov/feeds/speeches.xml) | 활성 |
 | `BOK_MONETARY` | Bank of Korea | [통화정책 발표](https://www.bok.or.kr/portal/bbs/P0000559/news.rss?menuNo=200690) | 활성 |
 | `BOK_FOREIGN_EXCHANGE` | Bank of Korea | [금융외환시장](https://www.bok.or.kr/portal/bbs/B0000348/news.rss?menuNo=201109) | 활성 |
+| `MOF_INTERNATIONAL` | Ministry of Finance Japan | [환율 개입 실적·외환보유액·국제금융 회의](https://www.mof.go.jp/english/news.rss) | 활성 |
+| `BEA_NEWS` | Bureau of Economic Analysis | [미국 PCE 물가·GDP·무역](https://apps.bea.gov/rss/rss.xml) | 활성 |
 | `BLS_CPI`, `BLS_EMPLOYMENT` | Bureau of Labor Statistics | 물가·고용 | 비활성 |
 
 수집 범위와 AI 원문 분석 허용 범위는 분리합니다. RSS 수집이 활성화되어 있어도 모든 원문을 AI로 분석하는 것은 아닙니다.
@@ -207,6 +209,7 @@ flowchart LR
 ```
 
 - 미국 연준 통화정책 발표와 경제 키워드에 해당하는 공식 연설을 분석합니다. 별도 이용 제한 표시가 있는 원문은 제외합니다. BOJ·BOK는 별도의 원문 이용 정책 및 환경변수(`BOJ_AI_ENABLED`, `BOK_AI_ENABLED`)로 분석 범위를 제어합니다. 기본값은 false이며 수집 활성 여부와는 별개입니다.
+- 일본 재무성은 PDL1.0, 미국 경제분석국은 퍼블릭 도메인 안내에 따라 지정한 경로의 HTML 발표문만 분석하며, 요약 옆에 출처와 AI 가공 사실을 표시합니다.
 - 공식 호스트·경로, 콘텐츠 형식 및 응답 크기를 검증하고 HTML 또는 PDF 본문을 추출합니다.
 - 일반 기사 본문은 최대 35,000자, PDF 본문은 최대 80,000자, AI 전체 입력 길이는 최대 100,000자로 제한합니다.
 - 한국어 제목, 요약, 주요 키워드, 경제 분야, 엔화 영향 및 판단 근거, 주요 이벤트 정보를 구조화하여 저장합니다.
@@ -618,7 +621,7 @@ python manage.py index_rag_news --limit 30
 - 23:50:03 KST 스케줄러 최초 실행에서 활성 RSS 3개 모두 성공
 - 뉴스 목록 및 대시보드 최근 뉴스 UI 표시 확인, 공통 카드 높이 문제 수정
 
-감소율은 정책에 따른 처리량 감소 지표이며 뉴스 선별 정확도나 AI 분석 정확도를 의미하지 않습니다. 당시 3개 피드 구성에서 수행한 검증이며, 현재 5개 피드 구성의 최신 집계와 구분합니다.
+감소율은 정책에 따른 처리량 감소 지표이며 뉴스 선별 정확도나 AI 분석 정확도를 의미하지 않습니다. 당시 3개 피드 구성에서 수행한 검증이며, 현재 7개 피드 구성과 구분합니다.
 
 ### AI 분석 및 브리핑 실제 실행 (2026-12-16 KST)
 
