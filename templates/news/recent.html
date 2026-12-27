@@ -1,3 +1,4 @@
+{% load news_source %}
 <section class="dashboard-card mb-4">
 
     <div class="d-flex flex-wrap
@@ -39,7 +40,7 @@
 
                     <span class="text-muted small">
                         {% include "news/source_type_badge.html" with item=item only %}
-                        {{ item.source }}
+                        {{ item.source|source_label }}
                     </span>
 
                     {% if item.analysis_status == "COMPLETED" %}

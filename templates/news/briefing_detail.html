@@ -1,11 +1,12 @@
 {% extends "base.html" %}
-{% load tz %}
+{% load tz news_source %}
 {% block title %}{{ briefing.briefing_date|date:"Y-m-d" }} AI 경제 브리핑 | JPY Insight{% endblock %}
 {% block content %}
-<div class="mb-4">
+<div class="page-heading mb-4">
+    {% include "page_icon.html" with name="briefing" %}
     <div class="briefing-header mb-2">
         <h2 class="fw-bold mb-0">AI 경제 브리핑 상세</h2>
-        <a class="btn btn-outline-secondary btn-sm" href="{% url 'news:briefing_history' %}">히스토리로 돌아가기</a>
+        <a class="btn btn-outline-primary btn-sm" href="{% url 'news:briefing_history' %}">← 브리핑 히스토리</a>
     </div>
     <p class="text-muted mb-0">{{ briefing.briefing_date|date:"Y.m.d" }} · 생성: {{ briefing.generated_at|localtime|date:"Y.m.d H:i" }} KST</p>
 </div>
@@ -25,7 +26,7 @@
                     {% include "news/thumbnail.html" with item=item only %}
                     <div class="news-thumb-content">
                         <div class="briefing-header mb-2">
-                            <span class="briefing-meta">{% include "news/source_type_badge.html" with item=item only %} {{ item.source }}{% if item.category %} · {{ item.category }}{% endif %}</span>
+                            <span class="briefing-meta">{% include "news/source_type_badge.html" with item=item only %} {{ item.source|source_label }}{% if item.category %} · {{ item.category }}{% endif %}</span>
                             {% if item.impact == "STRONG" %}
                                 <span class="badge bg-danger">강세 요인</span>
                             {% elif item.impact == "WEAK" %}
@@ -72,7 +73,7 @@
             {% for item in briefing.omitted_news %}
                 <article class="briefing-related-item">
                     <div class="briefing-header mb-2">
-                        <span class="briefing-meta">{{ item.source }} · {{ item.published_at }}</span>
+                        <span class="briefing-meta">{{ item.source|source_label }} · {{ item.published_at }}</span>
                         <span class="badge {% if item.kind == "unresolved" %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ item.status }}</span>
                     </div>
                     <h6 class="fw-bold briefing-title">{{ item.title }}</h6>

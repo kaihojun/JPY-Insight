@@ -27,7 +27,8 @@
     const dateString = value =>
         new Date(Math.round(value) * dayMs)
             .toISOString()
-            .slice(0, 10);
+            .slice(0, 10)
+            .replaceAll('-', '.');
 
     const finite = value =>
         typeof value === 'number' && Number.isFinite(value);
@@ -162,9 +163,11 @@
                     min: day(result.start_date),
                     max: day(result.end_date),
 
+                    afterBuildTicks: window.jpyDates.evenDayTicks,
+
                     ticks: {
-                        precision: 0,
-                        maxTicksLimit: 7,
+                        autoSkip: false,
+                        maxRotation: 0,
                         callback: dateString
                     },
 
@@ -688,7 +691,7 @@
                 svgEl(
                     'title',
                     {},
-                    outlier.date +
+                    window.jpyDates.dots(outlier.date) +
                     ' · ' +
                     fmt(outlier.rate, 'won')
                 )
@@ -697,7 +700,7 @@
             const tr = element('tr');
 
             tr.append(
-                element('td', outlier.date),
+                element('td', window.jpyDates.dots(outlier.date)),
 
                 element(
                     'td',
@@ -775,6 +778,16 @@
         }
     }
 
+    // 화면에 표시하는 기관 이름 (news/constants.py와 동일)
+    const sourceLabels = {
+        'Bank of Japan': '일본은행 (BOJ)',
+        'Federal Reserve': '미국 연준 (Fed)',
+        'Bank of Korea': '한국은행 (BOK)',
+        'Ministry of Finance Japan': '일본 재무성 (MOF)',
+        'Bureau of Economic Analysis': '미국 경제분석국 (BEA)',
+        'Bureau of Labor Statistics': '미국 노동통계국 (BLS)'
+    };
+
     // 경제 이벤트 상세 정보 표시
     function selectEvent(index) {
         selectedEvent = index;
@@ -795,7 +808,8 @@
 
                 element(
                     'p',
-                    `${event.event_date} · ${event.source} · ` +
+                    `${window.jpyDates.dots(event.event_date)} · ` +
+                    `${sourceLabels[event.source] || event.source} · ` +
                     `${event.category} · ` +
                     `${impacts[event.impact] || '영향 불확실'}`,
                     'an-note'
@@ -806,7 +820,7 @@
                 element(
                     'p',
                     '발행 시각(KST): ' +
-                    (event.published_at || '—'),
+                    (window.jpyDates.dateTime(event.published_at) || '—'),
                     'an-note'
                 )
             );
@@ -829,19 +843,17 @@
 
             detail.append(summary);
 
-            // 원문 이용 조건에 따른 출처 및 가공 표시
-            const notices = {
-                'Ministry of Finance Japan':
-                    '출처: 일본 재무성 웹사이트, PDL1.0. ' +
-                    '원문을 JPY Insight가 AI로 가공해 작성했습니다.',
-                'Bureau of Economic Analysis':
-                    'Source: U.S. Bureau of Economic Analysis. ' +
-                    '원문을 JPY Insight가 AI로 가공해 작성했습니다.'
-            };
-
-            if (event.summary && notices[event.source]) {
+            // 일본 재무성 이용 조건(PDL1.0)에 따른 출처 및 가공 표시
+            if (
+                event.summary &&
+                event.source === 'Ministry of Finance Japan'
+            ) {
                 detail.append(
-                    element('p', notices[event.source], 'an-note')
+                    element(
+                        'div',
+                        'ⓘ 일본 재무성 자료(PDL1.0)를 JPY Insight가 AI로 가공',
+                        'source-notice'
+                    )
                 );
             }
 
@@ -875,7 +887,7 @@
 
                     element(
                         'div',
-                        point ? point.date : '—',
+                        point ? window.jpyDates.dots(point.date) : '—',
                         'an-note'
                     )
                 );
@@ -961,7 +973,8 @@
         events.forEach((event, i) => {
             const opt = element(
                 'option',
-                event.event_date + ' · ' + event.title
+                window.jpyDates.dots(event.event_date) +
+                ' · ' + event.title
             );
 
             opt.value = String(i);
@@ -1125,8 +1138,8 @@
             // 최고 및 최저 환율
             trend =
                 `${period} ` +
-                `최저 ${won(min.rate)}(${min.date}), ` +
-                `최고 ${won(max.rate)}(${max.date})가 ` +
+                `최저 ${won(min.rate)}(${window.jpyDates.dots(min.date)}), ` +
+                `최고 ${won(max.rate)}(${window.jpyDates.dots(max.date)})가 ` +
                 '관측되었습니다.';
 
 
@@ -1235,7 +1248,7 @@
                 );
 
                 returns +=
-                    ` 최대 상승은 ${top.date}` +
+                    ` 최대 상승은 ${window.jpyDates.dots(top.date)}` +
                     `(${pct(top.simple_return_pct)} 상승)입니다.`;
 
             }
@@ -1253,7 +1266,7 @@
                 );
 
                 returns +=
-                    ` 최대 하락은 ${bottom.date}` +
+                    ` 최대 하락은 ${window.jpyDates.dots(bottom.date)}` +
                     `(${pct(Math.abs(bottom.simple_return_pct))} 하락)입니다.`;
 
             }
@@ -1301,7 +1314,7 @@
 
             let line =
                 `${label} 변동성의 마지막 계산값은 ` +
-                `${pct(last[key])}(${last.date})입니다.`;
+                `${pct(last[key])}(${window.jpyDates.dots(last.date)})입니다.`;
 
 
             if (rows.length > 1) {
@@ -1647,7 +1660,8 @@
             render(result);
 
             showStatus(
-                `${result.start_date} ~ ${result.end_date} · ` +
+                `${window.jpyDates.dots(result.start_date)} ~ ` +
+                `${window.jpyDates.dots(result.end_date)} · ` +
 
                 `${result.source} · ` +
 

@@ -6,6 +6,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .models import News
+from .naver_client import _source_info
 
 
 def api_response(status=200, items=None):
@@ -51,17 +52,60 @@ class LiveNewsTests(TestCase):
         )
         get.assert_not_called()
 
-    def test_no_request_without_valid_query(self, get):
+    def test_default_query(self, get):
+        """검색어가 없거나 허용되지 않으면 '엔화'로 한 번만 조회."""
+
+        get.return_value = api_response(items=[article(1)])
 
         for params in ({}, {"q": ""}, {"q": "임의 검색어"}):
 
             with self.subTest(params=params):
 
+                get.reset_mock()
+
                 response = self.client.get(self.url, params)
 
-                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, "검색 결과 1건")
+                get.assert_called_once()
+                self.assertEqual(
+                    get.call_args.kwargs["params"]["query"], "엔화"
+                )
 
-        get.assert_not_called()
+    def test_source_info(self, get):
+
+        for domain, name, initial in (
+            ("yna.co.kr", "연합뉴스", "연"),
+            ("news.mt.co.kr", "머니투데이", "머"),
+            ("biz.chosun.com", "조선비즈", "조"),
+            ("chosun.com", "조선일보", "조"),
+            # 같은 회사의 다른 매체는 주소 유지
+            ("sports.chosun.com", "sports.chosun.com", "S"),
+            ("notyna.co.kr", "notyna.co.kr", "N"),
+            ("news.press.example", "news.press.example", "P"),
+            ("", "", "?"),
+        ):
+
+            with self.subTest(domain=domain):
+                info = _source_info(domain)
+                self.assertEqual(info["source"], name)
+                self.assertEqual(info["source_initial"], initial)
+
+        # 같은 언론사는 주소가 달라도 같은 표시
+        self.assertEqual(
+            _source_info("m.hankyung.com"),
+            _source_info("hankyung.com"),
+        )
+
+    def test_press_name_displayed(self, get):
+
+        get.return_value = api_response(items=[
+            article(1, originallink="https://www.yna.co.kr/view/1")
+        ])
+
+        response = self.client.get(self.url)
+
+        self.assertContains(response, "연합뉴스 ·")
+        self.assertContains(response, ">연</span>")
 
     def test_results_keep_order_and_are_not_stored(self, get):
 

@@ -2,10 +2,11 @@
 {% load tz %}
 {% block title %}AI 경제 브리핑 히스토리 | JPY Insight{% endblock %}
 {% block content %}
-<div class="mb-4">
+<div class="page-heading mb-4">
+    {% include "page_icon.html" with name="history" %}
     <div class="briefing-header mb-2">
         <h2 class="fw-bold mb-0">AI 경제 브리핑 히스토리</h2>
-        <a class="btn btn-outline-secondary btn-sm" href="{% url 'news:index' %}">경제 뉴스로 돌아가기</a>
+        <a class="btn btn-outline-primary btn-sm" href="{% url 'news:index' %}">← 경제 뉴스 목록</a>
     </div>
     <p class="text-muted mb-0">저장된 일별 AI 분석 결과를 날짜별로 조회합니다. 전체 {{ page_obj.paginator.count }}건</p>
 </div>

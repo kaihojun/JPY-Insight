@@ -10,8 +10,6 @@
   const PAGE_SIZE=10;
   let rows=[], page=1, period='', source='';
   const number=new Intl.NumberFormat('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2});
-  const date=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'});
-  const time=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
   function cell(tr,value,align=false,change=null){
     const td=document.createElement('td');td.textContent=value;
     if(align)td.classList.add('text-end');
@@ -26,7 +24,7 @@
     const start=(page-1)*PAGE_SIZE;
     for(const row of rows.slice(start,start+PAGE_SIZE)){
       const tr=document.createElement('tr');
-      cell(tr,date.format(row.x)+(period==='1d'?' '+time.format(row.x):''));
+      cell(tr,period==='1d'?window.jpyDates.dateTime(row.x):window.jpyDates.date(row.x));
       cell(tr,number.format(row.y)+'원',true);
       cell(tr,row.change===null?'—':signed(row.change)+'원',true,row.change);
       cell(tr,row.percent===null?'—':signed(row.percent)+'%',true,row.percent);

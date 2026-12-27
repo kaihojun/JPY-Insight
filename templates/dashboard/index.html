@@ -14,7 +14,9 @@
 <div class="dash-page">
 
 <!-- 페이지 제목 -->
-<div class="dash-heading mb-4">
+<div class="dash-heading page-heading mb-4">
+
+    {% include "page_icon.html" with name="dashboard" %}
 
     <h2 class="fw-bold mb-2">
         엔화 투자 대시보드
@@ -37,7 +39,7 @@
 
         <div class="dashboard-card h-100">
 
-            <p class="text-muted mb-2">
+            <p class="h6 fw-bold mb-2">
                 현재 엔화 환율
             </p>
 
@@ -146,7 +148,7 @@
                     {% if exchange_summary.observed_at %}
 
                         관측 시간:
-                        {{ exchange_summary.observed_at|date:"Y.m.d H:i:s" }}
+                        {{ exchange_summary.observed_at|date:"Y.m.d H:i" }}
 
                     {% else %}
 
@@ -178,7 +180,7 @@
 
         <div class="dashboard-card h-100">
 
-            <p class="text-muted mb-2">
+            <p class="h6 fw-bold mb-2">
                 직전 일별 환율 대비
             </p>
 
@@ -603,6 +605,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
 
-<script src="{% static 'js/dashboard.js' %}"></script>
+<script src="{% static 'js/date_utils.js' %}"></script>
+<script src="{% static 'js/dashboard.js' %}?v=date-format"></script>
 
 {% endblock %}

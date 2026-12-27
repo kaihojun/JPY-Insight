@@ -13,11 +13,10 @@
         <div class="dashboard-card">
 
             <!-- 페이지 제목 -->
-            <h2 class="fw-bold text-danger mb-3">
-
-                투자 거래 삭제
-
-            </h2>
+            <div class="page-heading mb-3">
+                {% include "page_icon.html" with name="delete" %}
+                <h2 class="fw-bold text-danger mb-0">투자 거래 삭제</h2>
+            </div>
 
             <p class="text-muted">
 
@@ -97,7 +96,7 @@
                     </span>
 
                     <strong>
-                        {{ item.traded_at|date:"Y.m.d H:i:s" }}
+                        {{ item.traded_at|date:"Y.m.d H:i" }}
                     </strong>
 
                 </div>

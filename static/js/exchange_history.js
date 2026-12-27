@@ -9,10 +9,10 @@
   const canvas = document.getElementById('ex-chart');
   const buttons = [...group.querySelectorAll('[data-period]')];
   let period = '1m', chart = null, active = null, stopped = false;
-  const fmt = (ms, intraday, full = false) => new Intl.DateTimeFormat('ko-KR', {
-    timeZone:'Asia/Seoul', ...(intraday ? {hour:'2-digit',minute:'2-digit',hourCycle:'h23'} : {month:'2-digit',day:'2-digit'}),
-    ...(full ? {year:'numeric',month:'2-digit',day:'2-digit'} : {})
-  }).format(ms);
+  const fmt = (ms, intraday, full = false) => {
+    if (intraday) return full ? window.jpyDates.dateTime(ms) : window.jpyDates.time(ms);
+    return full ? window.jpyDates.date(ms) : window.jpyDates.date(ms).slice(5);
+  };
   const summaryFields = Object.fromEntries(['max','min','average','count','note'].map(key=>[key,document.getElementById(`ex-summary-${key}`)]));
   const formatRate = value => Number(value).toLocaleString('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2})+'원';
   function clearSummary() {
@@ -96,7 +96,7 @@
         interaction:{mode:intraday?'nearest':'index',intersect:false,axis:'x'},
         scales:{x:xScale,y:{title:{display:true,text:'원 / 100엔'}}},
         plugins:{legend:{display:false},tooltip:{callbacks:{
-          title:items=>items.length?(intraday?fmt(items[0].parsed.x,true,true):items[0].label):'',
+          title:items=>items.length?(intraday?fmt(items[0].parsed.x,true,true):window.jpyDates.dots(items[0].label)):'',
           label:item=>`${item.parsed.y.toFixed(2)}원`
         }}}
       }

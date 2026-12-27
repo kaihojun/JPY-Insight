@@ -13,7 +13,9 @@
      data-default-period="{{ default_period }}">
 
     <!-- 페이지 제목 -->
-    <div class="mb-4">
+    <div class="page-heading mb-4">
+
+        {% include "page_icon.html" with name="analytics" %}
 
         <h2 class="fw-bold mb-2">
             엔화 환율 통계 분석
@@ -802,6 +804,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
 
-<script src="{% static 'js/analytics.js' %}?v=source-notice"></script>
+<script src="{% static 'js/date_utils.js' %}"></script>
+<script src="{% static 'js/analytics.js' %}?v=date-format"></script>
 
 {% endblock %}

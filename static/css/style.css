@@ -666,3 +666,72 @@ a.menu-link:hover {
     }
 
 }
+
+
+/* 출처 및 AI 가공 표시: 요약 본문과 구분 */
+.source-notice {
+    margin: 14px 0 12px;
+    padding-top: 8px;
+    border-top: 1px solid #cbd5e1;
+    color: #64748b;
+    font-size: 0.78rem;
+    line-height: 1.5;
+}
+
+.source-notice a {
+    color: inherit;
+}
+
+
+/* 페이지 제목: 왼쪽 아이콘, 오른쪽 제목과 설명 */
+.page-heading {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 14px;
+    align-items: center;
+}
+
+.page-heading h1,
+.page-heading h2 {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+
+.page-icon {
+    display: flex;
+    grid-row: 1 / span 2;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    background: #dbeafe;
+    color: #2563eb;
+}
+
+.page-icon svg {
+    width: 26px;
+    height: 26px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.page-icon-danger {
+    grid-row: auto; /* 설명 없이 제목만 있음 */
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+@media (max-width: 767.98px) {
+    .page-heading {
+        align-items: start;
+    }
+
+    .page-icon {
+        width: 44px;
+        height: 44px;
+    }
+}

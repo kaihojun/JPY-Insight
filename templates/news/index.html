@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static news_source %}
 
 {% block title %}
 경제 뉴스·공식 발표 | JPY Insight
@@ -14,7 +14,9 @@
 <div class="news-page">
 
     <!-- 페이지 제목 -->
-    <div class="mb-4">
+    <div class="page-heading mb-4">
+
+        {% include "page_icon.html" with name="news" %}
 
         <h2 class="fw-bold mb-2">
             엔화 경제 뉴스·공식 발표
@@ -188,35 +190,7 @@
                                 selected
                             {% endif %}>
 
-                            {% if source_name == "Bank of Japan" %}
-
-                                일본은행 (BOJ)
-
-                            {% elif source_name == "Federal Reserve" %}
-
-                                미국 연준 (Fed)
-
-                            {% elif source_name == "Bank of Korea" %}
-
-                                한국은행 (BOK)
-
-                            {% elif source_name == "Ministry of Finance Japan" %}
-
-                                일본 재무성 (MOF)
-
-                            {% elif source_name == "Bureau of Economic Analysis" %}
-
-                                미국 경제분석국 (BEA)
-
-                            {% elif source_name == "Bureau of Labor Statistics" %}
-
-                                미국 노동통계국 (BLS)
-
-                            {% else %}
-
-                                {{ source_name }}
-
-                            {% endif %}
+                            {{ source_name|source_label }}
 
                         </option>
 
@@ -356,7 +330,7 @@
 
                                 {% include "news/source_type_badge.html" with item=item only %}
 
-                                {{ item.source }}
+                                {{ item.source|source_label }}
 
                                 {% if item.analysis_status == "COMPLETED" and item.category %}
                                     · {{ item.category }}

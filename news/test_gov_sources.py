@@ -168,7 +168,5 @@ class GovernmentSourceTests(SimpleTestCase):
 
         self.assertIn("PDL1.0", notice(MOF))
         self.assertIn("AI로 가공", notice(MOF))
-        self.assertIn(
-            "Source: U.S. Bureau of Economic Analysis", notice(BEA)
-        )
+        self.assertEqual(notice(BEA).strip(), "")
         self.assertEqual(notice("Federal Reserve").strip(), "")

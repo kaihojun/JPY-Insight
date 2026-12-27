@@ -45,6 +45,18 @@ BEA_ARTICLE_PATH = re.compile(
 )
 
 
+# 화면에 표시하는 기관 이름
+# (통계 화면의 static/js/analytics.js에도 같은 이름을 사용)
+NEWS_SOURCE_LABELS = {
+    "Bank of Japan": "일본은행 (BOJ)",
+    "Federal Reserve": "미국 연준 (Fed)",
+    "Bank of Korea": "한국은행 (BOK)",
+    "Ministry of Finance Japan": "일본 재무성 (MOF)",
+    "Bureau of Economic Analysis": "미국 경제분석국 (BEA)",
+    "Bureau of Labor Statistics": "미국 노동통계국 (BLS)",
+}
+
+
 # ==================================================
 # 뉴스 제공처 설정
 # ==================================================

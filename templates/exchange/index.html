@@ -3,26 +3,30 @@
 {% block title %}환율 조회 | JPY Insight{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{% static 'css/exchange.css' %}">
-<section id="exchange-app" class="ex-page py-4" data-history-url="{% url 'exchange:rate_history_api' %}" data-short-history-url="{% url 'exchange:short_history_api' %}" data-latest-url="{% url 'exchange:latest_rate_api' %}">
+<section id="exchange-app" class="ex-page pb-4" data-history-url="{% url 'exchange:rate_history_api' %}" data-short-history-url="{% url 'exchange:short_history_api' %}" data-latest-url="{% url 'exchange:latest_rate_api' %}">
   <header class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
-    <div><h1 class="h3 mb-1">엔화 환율 조회</h1><p class="text-muted mb-0">JPY / KRW · 100엔 기준</p></div>
+    <div class="page-heading">{% include "page_icon.html" with name="exchange" %}<h1 class="h2 fw-bold mb-2">엔화 환율 조회</h1><p class="text-muted mb-0">JPY / KRW · 100엔 기준</p></div>
     <button type="button" id="ex-refresh" class="btn btn-outline-primary">새로고침</button>
   </header>
-  <p id="ex-status" class="alert alert-info" role="status" aria-live="polite">환율을 불러오는 중입니다.</p>
+  <p id="ex-status" class="alert alert-warning" role="status" aria-live="polite" hidden></p>
   <div class="row g-3 mb-3">
     <div class="col-lg-6"><section class="ex-card h-100">
-      <h2 class="h6">현재 시장 환율</h2><strong id="ex-rate" class="ex-rate">—</strong>
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+        <h2 class="h6 fw-bold mb-0">현재 시장 환율</h2>
+        <span id="ex-fresh" class="small text-muted" role="status">불러오는 중</span>
+      </div>
+      <strong id="ex-rate" class="ex-rate">—</strong>
       <p id="ex-observed" class="text-muted small mb-1">관측 시간: —</p><p id="ex-source" class="small mb-0">출처: Twelve Data</p>
     </section></div>
     <div class="col-lg-6"><section class="ex-card h-100">
-      <h2 class="h6">직전 일별 환율 대비</h2><strong id="ex-change" class="ex-rate">—</strong>
+      <h2 class="h6 fw-bold">직전 일별 환율 대비</h2><strong id="ex-change" class="ex-rate">—</strong>
       <p id="ex-previous" class="text-muted small mb-0">비교 환율: —</p>
     </section></div>
   </div>
   <p class="text-muted small">시장 환율은 2분마다 수집을 시도하며 화면은 30초마다 DB를 조회합니다. 비교 기준은 Frankfurter의 직전 일별 환율이며 공식 전일 종가 대비 등락률과 다를 수 있습니다.</p>
   <p id="ex-checked" class="text-muted small">마지막 조회: —</p>
   <section class="ex-card mt-4" aria-labelledby="ex-history-title">
-    <h2 id="ex-history-title" class="h5 mb-3">환율 추이</h2>
+    <h2 id="ex-history-title" class="h5 fw-bold mb-3">환율 추이</h2>
     <div id="ex-periods" class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="조회 기간">
       <button type="button" class="btn btn-sm btn-outline-primary" data-period="1d" aria-pressed="false">1일</button>
       <button type="button" class="btn btn-sm btn-outline-primary" data-period="1w" aria-pressed="false">1주</button>
@@ -150,7 +154,7 @@
 
   </section>
   <section class="ex-card mt-4" aria-labelledby="ex-table-title">
-    <h2 id="ex-table-title" class="h5 mb-3">환율 상세 내역</h2>
+    <h2 id="ex-table-title" class="h5 fw-bold mb-3">환율 상세 내역</h2>
     <p id="ex-table-status" class="small text-muted" role="status" aria-live="polite">환율 데이터를 불러오는 중입니다.</p>
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-2">
@@ -172,8 +176,9 @@
 {% block extra_js %}
 {{ block.super }}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" defer></script>
+<script src="{% static 'js/date_utils.js' %}" defer></script>
 <script src="{% static 'js/exchange_converter.js' %}?v=day11-step06-fix1" defer></script>
-<script src="{% static 'js/exchange.js' %}?v=day11-step06-fix1" defer></script>
-<script src="{% static 'js/exchange_table.js' %}?v=day11-step07" defer></script>
-<script src="{% static 'js/exchange_history.js' %}?v=day11-step07" defer></script>
+<script src="{% static 'js/exchange.js' %}?v=date-format" defer></script>
+<script src="{% static 'js/exchange_table.js' %}?v=date-format" defer></script>
+<script src="{% static 'js/exchange_history.js' %}?v=date-format" defer></script>
 {% endblock %}

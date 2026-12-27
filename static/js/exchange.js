@@ -17,12 +17,20 @@
   const signed = n => `${n > 0 ? '+' : ''}${format(n)}`;
   const time = value => {
     if (!value) return '—';
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('ko-KR', {timeZone:'Asia/Seoul', hour12:false});
+    return window.jpyDates.dateTime(value) || '—';
   };
-  function status(message, kind='info') {
-    el('status').textContent = message;
+  // 문제가 있을 때만 안내 띠를 표시
+  function status(message, kind) {
+    el('fresh').textContent = '';
     el('status').className = `alert alert-${kind}`;
+    el('status').hidden = false;
+    el('status').textContent = message;
+  }
+  function fresh() {
+    el('status').hidden = true;
+    el('status').textContent = '';
+    el('fresh').className = 'small text-success';
+    el('fresh').textContent = '● 최신 관측 환율';
   }
   function render(data) {
     if (!data || !['FRESH','STALE','UNAVAILABLE'].includes(data.status)) throw new Error('잘못된 환율 응답');
@@ -39,11 +47,11 @@
     el('change').textContent = comparable ? `${signed(amount)}원 (${signed(percent)}%)` : '—';
     el('change').classList.toggle('ex-up', comparable && data.direction === 'UP');
     el('change').classList.toggle('ex-down', comparable && data.direction === 'DOWN');
-    el('previous').textContent = previous !== null && previous > 0 ? `비교 환율: ${format(previous)}원 (${data.previous_date || '날짜 미확인'})` : '비교 환율: —';
+    el('previous').textContent = previous !== null && previous > 0 ? `비교 환율: ${format(previous)}원 (${window.jpyDates.dots(data.previous_date) || '날짜 미확인'})` : '비교 환율: —';
     el('checked').textContent = `마지막 조회: ${time(new Date())}`;
     if (!available) status('아직 수집된 시장 환율이 없습니다.', 'secondary');
     else if (data.status === 'STALE') status('갱신 지연: 마지막으로 수집된 환율입니다.', 'warning');
-    else status('최신 수집 환율을 표시하고 있습니다.', 'info');
+    else fresh();
     const quote = {rate:available ? rate : null, status:data.status, observedAt:data.observed_at};
     app.exchangeQuote = quote;
     app.exchangeQuoteError = false;

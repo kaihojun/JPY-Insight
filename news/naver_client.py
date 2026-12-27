@@ -33,6 +33,41 @@ NAVER_NEWS_QUERIES = (
 )
 
 
+# 언론사 구분에 쓸 수 없는 주소 앞부분
+GENERIC_SUBDOMAINS = frozenset({
+    "www", "m", "mobile", "news", "view", "biz", "n",
+})
+
+SOURCE_COLOR_COUNT = 5
+
+# 주요 언론사 이름. 목록에 없으면 원문 주소를 그대로 표시한다.
+PRESS_NAMES = {
+    "yna.co.kr": "연합뉴스",
+    "einfomax.co.kr": "연합인포맥스",
+    "newsis.com": "뉴시스",
+    "news1.kr": "뉴스1",
+    "newspim.com": "뉴스핌",
+    "ytn.co.kr": "YTN",
+    "hankyung.com": "한국경제",
+    "mk.co.kr": "매일경제",
+    "sedaily.com": "서울경제",
+    "edaily.co.kr": "이데일리",
+    "mt.co.kr": "머니투데이",
+    "asiae.co.kr": "아시아경제",
+    "fnnews.com": "파이낸셜뉴스",
+    "etoday.co.kr": "이투데이",
+    "ajunews.com": "아주경제",
+    "biz.chosun.com": "조선비즈",
+    "chosun.com": "조선일보",
+    "joongang.co.kr": "중앙일보",
+    "donga.com": "동아일보",
+    "hani.co.kr": "한겨레",
+    "khan.co.kr": "경향신문",
+    "hankookilbo.com": "한국일보",
+    "seoul.co.kr": "서울신문",
+}
+
+
 class NaverNewsError(Exception):
     """네이버 뉴스 조회 실패."""
 
@@ -90,20 +125,43 @@ def _published_at(value):
     return parsed if parsed.tzinfo else None
 
 
+def _source_info(domain):
+    """출처 이름, 첫 글자, 색상 번호. 같은 언론사는 항상 같다."""
+
+    labels = domain.split(".")
+
+    # 'www.', 'news.' 등을 하나씩 떼며 등록된 주소인지 확인
+    while (
+        ".".join(labels) not in PRESS_NAMES
+        and len(labels) > 2
+        and labels[0] in GENERIC_SUBDOMAINS
+    ):
+        labels.pop(0)
+
+    site = ".".join(labels)
+    press_name = PRESS_NAMES.get(site)
+
+    return {
+        "source": press_name or domain,
+        "source_initial": (press_name or site)[:1].upper() or "?",
+        "source_color": sum(map(ord, site)) % SOURCE_COLOR_COUNT,
+    }
+
+
 def _normalize_item(item):
 
     naver_url = _safe_url(item.get("link"))
     article_url = _safe_url(item.get("originallink")) or naver_url
 
-    # API가 언론사 이름을 주지 않아 원문 도메인을 출처로 표시
-    source = (
+    # API가 언론사 이름을 주지 않아 원문 도메인으로 출처를 표시
+    domain = (
         urlsplit(article_url).hostname if article_url else ""
     ).removeprefix("www.")
 
     return {
         "title": _safe_text(item.get("title")),
         "description": _safe_text(item.get("description")),
-        "source": source,
+        **_source_info(domain),
         "article_url": article_url,
         "naver_url": naver_url if naver_url != article_url else "",
         "published_at": _published_at(item.get("pubDate")),

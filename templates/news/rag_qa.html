@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load news_source %}
 {% block title %}AI 경제 질의응답 | JPY Insight{% endblock %}
 {% block extra_css %}
 <style>
@@ -13,11 +14,12 @@
 {% endblock %}
 {% block content %}
 <div class="mb-4 d-flex flex-wrap justify-content-between align-items-start gap-3">
-    <div>
+    <div class="page-heading">
+        {% include "page_icon.html" with name="qa" %}
         <h2 class="fw-bold mb-2">AI 경제 질의응답</h2>
         <p class="text-muted mb-0">저장된 AI 분석 뉴스에서 관련 자료를 검색하고 답변합니다.</p>
     </div>
-    <a class="btn btn-outline-primary btn-sm" href="{% url 'news:index' %}">경제 뉴스 목록</a>
+    <a class="btn btn-outline-primary btn-sm" href="{% url 'news:index' %}">← 경제 뉴스 목록</a>
 </div>
 <div class="dashboard-card p-4 mb-4">
     {% if not rag_available %}
@@ -49,7 +51,7 @@
                     rows="3"
                     maxlength="{{ max_question_chars }}"
                     required
-                    placeholder="일본은행의 최근 통화정책은 엔화에 어떤 영향을 줄 수 있나요?">{{ question|default:"" }}</textarea>
+                    placeholder="미국의 최근 물가 발표는 엔화에 어떤 영향을 줄 수 있나요?">{{ question|default:"" }}</textarea>
 
             <div class="mb-3">
                 <div class="small fw-semibold text-muted mb-2">
@@ -65,7 +67,12 @@
 
                     <button type="button"
                             class="btn btn-outline-secondary btn-sm rag-suggestion">
-                        최근 일본은행의 통화정책 방향은?
+                        최근 일본의 외환시장 개입 규모는?
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-outline-secondary btn-sm rag-suggestion">
+                        최근 미국 PCE 물가 동향은?
                     </button>
 
                     <button type="button"
@@ -110,13 +117,11 @@
 
         </form>
 
-        <div class="bg-primary-subtle border border-primary-subtle rounded-3 p-3 mt-3 small text-primary-emphasis">
+        <details class="border rounded-3 px-3 py-2 mt-3 small text-muted">
 
-            <div class="fw-semibold mb-2">
-                ⓘ AI 질의응답 이용 안내
-            </div>
+            <summary class="fw-semibold">AI 질의응답 이용 안내</summary>
 
-            <ul class="mb-0 ps-3" style="line-height: 1.8;">
+            <ul class="mt-2 mb-1 ps-3" style="line-height: 1.8;">
                 <li>
                     질문 한도는 전체 일반 계정 공용이며
                     <strong>매일 자정(KST)</strong>에 초기화됩니다.
@@ -131,7 +136,7 @@
                 </li>
             </ul>
 
-        </div>
+        </details>
     {% endif %}
 </div>
 {% if error %}
@@ -153,7 +158,7 @@
     {% for source in answer_display.sources %}
         {% with hit=source.hit %}
         <div class="rag-source border rounded p-3 mt-2" id="rag-source-{{ source.number }}" tabindex="-1">
-            <div class="small text-muted">{{ hit.news.source }} · {{ hit.news.published_at|date:"Y.m.d H:i" }}</div>
+            <div class="small text-muted">{{ hit.news.source|source_label }} · {{ hit.news.published_at|date:"Y.m.d H:i" }} KST</div>
             <div class="fw-semibold">[{{ source.number }}] {{ hit.news.title_ko|default:hit.news.title }}</div>
             <div class="small text-muted mt-1">AI 요약: {{ hit.news.summary|truncatechars:240 }}</div>
             {% include "news/source_notice.html" with source=hit.news.source only %}

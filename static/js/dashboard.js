@@ -89,7 +89,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         return new Date(
             day * MILLISECONDS_PER_DAY
-        ).toISOString().slice(0, 10);
+        ).toISOString().slice(0, 10).replaceAll("-", ".");
 
     }
 
@@ -302,11 +302,13 @@ document.addEventListener("DOMContentLoaded", function () {
                             display: false
                         },
 
+                        afterBuildTicks: window.jpyDates.evenDayTicks,
+
                         ticks: {
 
-                            precision: 0,
+                            autoSkip: false,
 
-                            maxTicksLimit: 8,
+                            maxRotation: 0,
 
                             callback: function (value) {
 
@@ -641,16 +643,7 @@ document.addEventListener("DOMContentLoaded", function () {
             return "--";
         }
 
-        return date.toLocaleString("ko-KR", {
-            timeZone: "Asia/Seoul",
-            year: "numeric",
-            month: "2-digit",
-            day: "2-digit",
-            hour: "2-digit",
-            minute: "2-digit",
-            second: "2-digit",
-            hourCycle: "h23"
-        });
+        return window.jpyDates.dateTime(date);
 
     }
 
