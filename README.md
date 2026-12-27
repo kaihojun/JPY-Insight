@@ -690,6 +690,9 @@ python manage.py makemigrations --check --dry-run
 # 최종 서비스 기능 테스트
 python manage.py test accounts dashboard exchange portfolio news analytics alerts -v 2
 
+# 통계 분석 해석 문장 규칙 테스트 (Node.js 필요, analytics 테스트에도 포함되며 Node.js가 없으면 건너뜀)
+node --test analytics/analytics_text.test.cjs
+
 # RAG 검색·UI·자동 인덱싱·스케줄러 테스트
 python manage.py test news.test_rag news.test_rag_polish news.test_ai_scheduler -v 2
 
