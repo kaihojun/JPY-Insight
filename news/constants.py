@@ -119,11 +119,30 @@ ECONOMIC_KEYWORDS = {
         "forex",
         "currency intervention",
         "currency market",
+
+        # 엔화 관련 추가 키워드
+        "exchange rates",
+        "carry trade",
+        "currency swap",
+        "swap arrangement",
+
         "엔화",
         "환율",
         "원화",
         "외환시장",
         "외환 개입",
+
+        "엔저",
+        "엔고",
+        "원/엔",
+        "엔/원",
+        "엔/달러",
+        "달러/엔",
+        "엔캐리",
+        "엔 캐리",
+        "통화스와프",
+        "통화스왑",
+
         "円相場",
         "為替",
         "円高",
@@ -150,6 +169,10 @@ ECONOMIC_KEYWORDS = {
         "summary of opinions",
         "money market operations",
 
+        # 일본은행 총재 및 부총재 연설
+        "speech by governor",
+        "speech by deputy governor",
+
         "통화정책",
         "기준금리",
         "금리 인상",
@@ -173,6 +196,7 @@ ECONOMIC_KEYWORDS = {
         "consumer prices",
         "cpi",
         "producer price",
+        "goods price index",
         "pce",
         "물가",
         "인플레이션",
@@ -199,6 +223,10 @@ ECONOMIC_KEYWORDS = {
         "industrial production",
         "economic assessment",
         "economic projections",
+        "u.s. economy",
+        "japanese economy",
+        "productivity",
+        "real exports",
 
         "경제성장",
         "경제 전망",
@@ -247,6 +275,9 @@ ECONOMIC_KEYWORDS = {
         "financial system",
         "financial conditions",
         "financial and foreign exchange",
+
+        # 엔화 금리에 영향을 주는 일본 국채 시장
+        "jgb",
 
         "국채",
         "채권금리",

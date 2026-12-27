@@ -93,6 +93,57 @@ class NewsFilterTests(SimpleTestCase):
             result["matched_groups"]
         )
 
+    def test_yen_related_keywords(self):
+
+        cases = [
+            ("Developments in Exchange Rates", "foreign_exchange"),
+            (
+                "Renewal of Bilateral Swap Arrangement "
+                "between Japan and Korea",
+                "foreign_exchange",
+            ),
+            ("원/엔 재정환율과 엔저 영향", "foreign_exchange"),
+            (
+                "Speech by Governor UEDA at the Meeting "
+                "of Councillors of Keidanren",
+                "monetary_policy",
+            ),
+            ("Corporate Goods Price Index (Nov.)", "inflation"),
+            (
+                "Developments in Real Exports and Real Imports",
+                "economic_growth",
+            ),
+            (
+                "Liquidity Indicators in the JGB Markets (November)",
+                "financial_market",
+            ),
+        ]
+
+        for title, group in cases:
+
+            with self.subTest(title=title):
+
+                self.assertIn(
+                    group,
+                    evaluate_news_relevance(
+                        make_news(title)
+                    )["matched_groups"],
+                )
+
+    def test_routine_boj_statistics_excluded(self):
+
+        for title in (
+            "Money Stock (Nov.)",
+            "Payment and Settlement Statistics (Oct.)",
+            "Warning against Scams Using the Bank of Japan's Name",
+        ):
+
+            with self.subTest(title=title):
+
+                self.assertFalse(
+                    is_relevant_news(make_news(title))
+                )
+
     def test_excluded_news(self):
 
         item = make_news(
