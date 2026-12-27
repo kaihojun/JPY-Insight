@@ -2,6 +2,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.shortcuts import render
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
@@ -246,23 +247,29 @@ def index(request):
     selected_briefing = None
     briefing_load_error = False
 
-    briefing_heading = (
-        "최근 엔화 경제 브리핑"
-        if briefing_mode == "latest"
-        else "오늘의 엔화 경제 브리핑"
-    )
+    # 오늘 브리핑이 없어 최근 브리핑을 대신 보여 주는 경우의 오늘 날짜
+    missing_briefing_date = None
 
     try:
-        if briefing_mode == "latest":
+        today_briefing = get_today_briefing()
+        selected_briefing = today_briefing
+
+        if briefing_mode == "latest" or today_briefing is None:
             selected_briefing = get_latest_briefing(
                 exclude_today=True
             )
-        else:
-            today_briefing = get_today_briefing()
-            selected_briefing = today_briefing
+
+        if today_briefing is None and selected_briefing is not None:
+            missing_briefing_date = timezone.localdate(timezone=KST)
 
     except DatabaseError:
         briefing_load_error = True
+
+    briefing_heading = (
+        "최근 엔화 경제 브리핑"
+        if briefing_mode == "latest" or missing_briefing_date
+        else "오늘의 엔화 경제 브리핑"
+    )
 
     context = {
         "rag_enabled": rag_enabled() and not request.user.is_demo,
@@ -289,6 +296,7 @@ def index(request):
         "briefing_mode": briefing_mode,
         "selected_briefing": selected_briefing,
         "briefing_heading": briefing_heading,
+        "missing_briefing_date": missing_briefing_date,
     }
 
     return render(

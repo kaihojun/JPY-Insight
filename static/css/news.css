@@ -681,3 +681,14 @@
 .live-initial-2 { background: #ede9fe; color: #5b21b6; }
 .live-initial-3 { background: #ffedd5; color: #9a3412; }
 .live-initial-4 { background: #e2e8f0; color: #334155; }
+
+
+/* 오늘 브리핑이 없어 최근 브리핑을 보여 줄 때의 안내 */
+.briefing-notice {
+    margin-bottom: 14px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: #1e40af;
+    font-size: 0.88rem;
+}

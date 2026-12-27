@@ -111,13 +111,50 @@ class BriefingViewTests(TestCase):
         self.assertContains(response, self.detail_url(self.today))
         self.assertTemplateUsed(response, "news/briefing.html")
 
-    # 4. 과거 브리핑을 오늘 브리핑으로 표시하지 않음
-    def test_today_empty(self):
-        old = self.make_briefing(self.today - timedelta(days=1))
+    # 4. 오늘 브리핑이 없을 때는 날짜를 밝히고 최근 브리핑 표시
+    def test_today_missing_shows_latest(self):
+        """오늘 브리핑이 없으면 안내와 함께 가장 최근 브리핑을 표시."""
+        old = self.make_briefing(self.today - timedelta(days=5))
+        latest = self.make_briefing(self.today - timedelta(days=3))
+        for params in ({}, {"briefing": "latest"}):
+            with self.subTest(params=params):
+                response = self.client.get(reverse("news:index"), params)
+                self.assertIsNone(response.context["today_briefing"])
+                self.assertEqual(
+                    response.context["selected_briefing"], latest
+                )
+                self.assertContains(response, "최근 엔화 경제 브리핑")
+                self.assertContains(
+                    response, f"오늘({self.today:%m.%d}) 브리핑이 없어"
+                )
+                self.assertContains(
+                    response,
+                    f"<strong>{latest.briefing_date:%Y.%m.%d}</strong>",
+                )
+                self.assertNotContains(response, "briefing-tabs")
+                self.assertNotContains(response, self.detail_url(old.briefing_date))
+
+    def test_today_exists_has_no_notice(self):
+        """오늘 브리핑이 있으면 버튼으로 오늘과 최근을 골라 본다."""
+        today = self.make_briefing(self.today)
+        latest = self.make_briefing(self.today - timedelta(days=1))
+        for params, expected in (
+            ({}, today),
+            ({"briefing": "latest"}, latest),
+        ):
+            with self.subTest(params=params):
+                response = self.client.get(reverse("news:index"), params)
+                self.assertEqual(
+                    response.context["selected_briefing"], expected
+                )
+                self.assertContains(response, "briefing-tabs")
+                self.assertNotContains(response, 'class="briefing-notice"')
+
+    def test_no_saved_briefing(self):
         response = self.client.get(reverse("news:index"))
-        self.assertIsNone(response.context["today_briefing"])
         self.assertContains(response, "아직 생성된 AI 경제 브리핑이 없습니다.")
-        self.assertNotContains(response, old.title)
+        self.assertContains(response, "briefing-tabs")
+        self.assertNotContains(response, 'class="briefing-notice"')
 
     # 5. 대시보드 최근 브리핑 표시
     def test_dashboard_latest(self):
