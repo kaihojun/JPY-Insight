@@ -96,35 +96,36 @@ class ArticleClientTests(SimpleTestCase):
                         url,
                     )
 
-    # 3. 연설문 개별 승인 정책
-    def test_speech_approval(self):
+    # 3. 공식 연설문 경로만 허용
+    def test_speech_url(self):
 
-        with patch(
-            "news.article_client.FED_APPROVED_SPEECH_URLS",
-            frozenset(),
-        ):
-
-            with self.assertRaises(
-                AIArticlePolicyError
-            ):
-
-                validate_article_url(
-                    "Federal Reserve",
-                    SPEECH_URL,
-                )
-
-        with patch(
-            "news.article_client.FED_APPROVED_SPEECH_URLS",
-            frozenset({SPEECH_URL}),
-        ):
-
-            self.assertEqual(
-                validate_article_url(
-                    "Federal Reserve",
-                    SPEECH_URL,
-                ),
+        self.assertEqual(
+            validate_article_url(
+                "Federal Reserve",
                 SPEECH_URL,
-            )
+            ),
+            SPEECH_URL,
+        )
+
+        for url in (
+            SPEECH_URL + "?page=2",
+            SPEECH_URL.replace("/speech/", "/testimony/"),
+            SPEECH_URL.replace(
+                "bowman20261215a",
+                "2026-speeches",
+            ),
+        ):
+
+            with self.subTest(url=url):
+
+                with self.assertRaises(
+                    AIArticlePolicyError
+                ):
+
+                    validate_article_url(
+                        "Federal Reserve",
+                        url,
+                    )
 
     # 4. HTML 본문 추출
     def test_extract_article(self):

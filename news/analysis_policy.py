@@ -3,7 +3,7 @@ from urllib.parse import urlsplit
 
 from news.constants import (
     AI_ANALYSIS_SOURCE_POLICY,
-    FED_APPROVED_SPEECH_URLS,
+    FED_SPEECH_PATH,
     BOJ_APPROVED_ARTICLE_URLS,
     BOK_APPROVED_ARTICLE_URLS,
 )
@@ -63,14 +63,11 @@ def is_article_analysis_allowed(
 
             return parsed.path.endswith(".htm")
 
-        # 개별 확인된 연설문
-        if parsed.path.startswith(
-            "/newsevents/speech/"
-        ):
-
-            return url in FED_APPROVED_SPEECH_URLS
-
-        return False
+        # 공식 연설문
+        return (
+            FED_SPEECH_PATH.fullmatch(parsed.path) is not None
+            and not parsed.query
+        )
 
     # 일본은행
     if source == "Bank of Japan":

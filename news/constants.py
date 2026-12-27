@@ -1,4 +1,5 @@
 import os
+import re
 
 # HTTP 요청 설정
 NEWS_REQUEST_TIMEOUT = 15
@@ -384,13 +385,14 @@ AI_ARTICLE_MAX_RESPONSE_SIZE = 2 * 1024 * 1024
 AI_ANALYSIS_LOCK_FILENAME = ".ai-analysis.lock"
 
 
-# 미국 연준 연설 중 개별 이용 범위를 확인한 URL
-FED_APPROVED_SPEECH_URLS = frozenset({
-    (
-        "https://www.federalreserve.gov"
-        "/newsevents/speech/bowman20261215a.htm"
-    ),
-})
+# AI 분석을 허용하는 미국 연준 공식 연설문 경로
+# 연준 자료는 별도 표시가 없으면 자유롭게 이용할 수 있으며,
+# 이용 제한 표시가 있는 원문은 본문 추출 단계에서 제외한다.
+FED_SPEECH_PATH = re.compile(
+    r"/newsevents/speech/"
+    r"[a-z]+\d{8}[a-z]\d*\.htm",
+    re.ASCII,
+)
 
 # ==================================================
 # 기관별 AI 원문 분석 이용 정책

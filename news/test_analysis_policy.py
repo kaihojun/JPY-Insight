@@ -8,10 +8,6 @@ from news.analysis_policy import (
     validate_article_analysis_policy,
 )
 
-from news.constants import (
-    FED_APPROVED_SPEECH_URLS,
-)
-
 from news.exceptions import (
     AIArticlePolicyError,
 )
@@ -45,33 +41,41 @@ class ArticleAnalysisPolicyTests(SimpleTestCase):
             )
         )
 
-    def test_fed_approved_speech(self):
+    def test_fed_speech_allowed(self):
 
-        url = next(
-            iter(FED_APPROVED_SPEECH_URLS)
-        )
+        for name in (
+            "bowman20261215a.htm",
+            "jefferson20261119a.htm",
+        ):
 
-        self.assertTrue(
-            is_article_analysis_allowed(
-                "Federal Reserve",
-                url,
-            )
-        )
+            with self.subTest(name=name):
 
-    def test_fed_unapproved_speech(self):
+                self.assertTrue(
+                    is_article_analysis_allowed(
+                        "Federal Reserve",
+                        "https://www.federalreserve.gov"
+                        f"/newsevents/speech/{name}",
+                    )
+                )
 
-        url = (
-            "https://www.federalreserve.gov"
-            "/newsevents/speech/"
-            "jefferson20261119a.htm"
-        )
+    def test_fed_non_speech_path_rejected(self):
 
-        self.assertFalse(
-            is_article_analysis_allowed(
-                "Federal Reserve",
-                url,
-            )
-        )
+        for path in (
+            "/newsevents/speech/",
+            "/newsevents/speech/2026-speeches.htm",
+            "/newsevents/speech/files/cook20261211a.pdf",
+            "/newsevents/speech/cook20261211a.htm?page=2",
+            "/newsevents/testimony/cook20261211a.htm",
+        ):
+
+            with self.subTest(path=path):
+
+                self.assertFalse(
+                    is_article_analysis_allowed(
+                        "Federal Reserve",
+                        f"https://www.federalreserve.gov{path}",
+                    )
+                )
 
     def test_boj_default_rejected(self):
 

@@ -15,7 +15,7 @@ from news.constants import (
     AI_ARTICLE_MIN_CHARS,
     AI_ARTICLE_MAX_CHARS,
     AI_ARTICLE_MAX_RESPONSE_SIZE,
-    FED_APPROVED_SPEECH_URLS,
+    FED_SPEECH_PATH,
 )
 
 from news.exceptions import (
@@ -29,12 +29,6 @@ FED_HOST = "www.federalreserve.gov"
 FED_MONETARY_PATH = re.compile(
     r"/newsevents/pressreleases/"
     r"monetary\d{8}[a-z]\d*\.htm",
-    re.ASCII,
-)
-
-FED_SPEECH_PATH = re.compile(
-    r"/newsevents/speech/"
-    r"[a-z]+\d{8}[a-z]\d*\.htm",
     re.ASCII,
 )
 
@@ -115,18 +109,12 @@ def validate_article_url(
 
         return url
 
-    # 이용 범위를 개별 확인한 공식 연설문
+    # 미국 연준 공식 연설문
     if FED_SPEECH_PATH.fullmatch(
         parsed.path
     ):
 
-        if url in FED_APPROVED_SPEECH_URLS:
-
-            return url
-
-        raise AIArticlePolicyError(
-            "연설문 이용 범위의 개별 확인이 필요합니다."
-        )
+        return url
 
     raise AIArticlePolicyError(
         "허용되지 않은 공식 자료 경로입니다."

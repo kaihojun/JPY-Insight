@@ -448,18 +448,13 @@ class DailyBriefingServiceTests(TestCase):
             suffix="b",
             source_url=(
                 "https://www.federalreserve.gov"
-                "/newsevents/speech/test20261215z.htm"
+                "/newsevents/testimony/test20261215z.htm"
             ),
             analysis_allowed=False,
             analysis_status=News.AnalysisStatus.SKIPPED,
         )
 
-        with patch(
-            "news.article_client.FED_APPROVED_SPEECH_URLS",
-            frozenset(),
-        ):
-
-            result = self.run_briefing()
+        result = self.run_briefing()
 
         self.assertEqual(
             result["status"],
