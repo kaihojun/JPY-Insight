@@ -106,6 +106,49 @@
 
     </section>
 
+    <!-- 한눈에 보는 결과 -->
+    <section id="anConclusion"
+             class="dashboard-card mb-4"
+             aria-label="한눈에 보는 결과"
+             hidden>
+
+        <h5 class="fw-bold">한눈에 보는 결과</h5>
+
+        <p id="anHeadline" class="an-headline"></p>
+
+        <div id="anPosition" hidden>
+
+            <p id="anPositionNow" class="an-position-now"></p>
+
+            <div class="an-position-bar" aria-hidden="true">
+                <span id="anPositionMean" class="an-position-mean"></span>
+                <span id="anPositionDot" class="an-position-dot"></span>
+            </div>
+
+            <div class="an-position-scale">
+                <span id="anPositionMin"></span>
+                <span id="anPositionAverage"></span>
+                <span id="anPositionMax"></span>
+            </div>
+
+        </div>
+
+        <div id="anPoints" class="an-points"></div>
+
+        <h6 class="fw-bold mt-4 mb-1">이 기간의 주요 공식 발표</h6>
+
+        <p id="anRecentNote" class="an-note mb-2"></p>
+
+        <ul id="anRecentEvents" class="an-recent-events"></ul>
+
+        <p class="an-note mt-3 mb-0">
+            지난 환율을 정리한 결과이며, 앞으로의 환율이나
+            매수·매도 시점을 알려 주지 않습니다.
+            발표 때문에 환율이 움직였다는 뜻도 아닙니다.
+        </p>
+
+    </section>
+
     <!-- 엔화 환율 추이 그래프 -->
     <div id="anOverviewPanel" class="mt-4" hidden>
         <h5 class="fw-bold mb-2">엔화 환율 추이</h5>
@@ -805,6 +848,6 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
 
 <script src="{% static 'js/date_utils.js' %}"></script>
-<script src="{% static 'js/analytics.js' %}?v=date-format"></script>
+<script src="{% static 'js/analytics.js' %}?v=japan-first"></script>
 
 {% endblock %}

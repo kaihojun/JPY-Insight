@@ -24,6 +24,8 @@ class AnalyticsPageTests(TestCase):
         self.assertContains(response, 'id="anTrend"')
         self.assertContains(response, 'id="anBoxplot"')
         self.assertContains(response, 'id="anEventSelect"')
+        self.assertContains(response, 'id="anConclusion"')
+        self.assertContains(response, 'id="anRecentEvents"')
         self.assertContains(response, 'js/analytics.js')
 
     def test_no_cache(self):

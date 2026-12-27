@@ -1,6 +1,7 @@
 from datetime import date, datetime, timezone, timedelta
 import json
 import unittest
+from unittest.mock import patch
 
 import pandas as pd
 from pandas.testing import assert_frame_equal
@@ -42,6 +43,43 @@ class EconomicEventTests(unittest.TestCase):
         self.assertAlmostEqual(e["before_to_after_pct"], (920/900-1)*100)
         self.assertEqual(result["same_day_count"], 1)
         self.assertEqual(result["before_after_count"], 1)
+
+    def test_routine_daily_report_excluded(self):
+        daily = {"source": "Bank of Korea", "title": "일일 금융외환시장 동향(12.7일)"}
+        rows = [
+            self.row(id=1, **daily),
+            self.row(id=2, source="Bank of Korea", title="통화정책방향(2026.12.7)"),
+            self.row(id=3, source="Federal Reserve", title=daily["title"]),
+        ]
+        result = self.run_match(rows=rows)
+        self.assertEqual([e["news_id"] for e in result["events"]], [2, 3])
+        self.assertEqual(result["event_count"], 2)
+
+    def highlights(self, *items, boj=False):
+        rows = [self.row(day, id=i, source=source)
+                for i, (day, source) in enumerate(items, start=1)]
+        with patch.dict("analytics.events.AI_ANALYSIS_SOURCE_POLICY", {
+            "Bank of Japan": boj, "Ministry of Finance Japan": True,
+            "Federal Reserve": True, "Bureau of Economic Analysis": True,
+        }):
+            return self.run_match(rows=rows)["highlight_ids"]
+
+    def test_highlights_put_japan_first(self):
+        mof, fed = "Ministry of Finance Japan", "Federal Reserve"
+        self.assertEqual(self.highlights(
+            (1, mof), (2, mof), (3, mof), (8, fed), (9, fed)), [3, 2, 5])
+
+    def test_highlights_fill_shortage(self):
+        mof, fed = "Ministry of Finance Japan", "Federal Reserve"
+        self.assertEqual(self.highlights((1, mof), (2, fed), (3, fed), (4, fed)), [1, 4, 3])
+        self.assertEqual(self.highlights((1, fed), (2, fed)), [2, 1])
+        self.assertEqual(self.highlights((1, mof), (2, mof), (3, mof), (4, mof)), [4, 3, 2])
+        self.assertEqual(self.highlights(), [])
+
+    def test_highlights_follow_ai_policy(self):
+        items = ((1, "Ministry of Finance Japan"), (9, "Bank of Japan"), (8, "Federal Reserve"))
+        self.assertEqual(self.highlights(*items), [1, 3])
+        self.assertEqual(self.highlights(*items, boj=True), [2, 1, 3])
 
     def test_weekend_no_synthetic_rate(self):
         result = self.run_match(rows=[self.row(5)])

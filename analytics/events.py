@@ -5,6 +5,11 @@ from math import isfinite
 from zoneinfo import ZoneInfo
 from urllib.parse import urlsplit
 
+from news.constants import AI_ANALYSIS_SOURCE_POLICY
+
+from .constants import (
+    HIGHLIGHT_COUNT, HIGHLIGHT_JAPAN_COUNT, JAPAN_SOURCES, ROUTINE_REPORTS,
+)
 from .exceptions import AnalyticsDataError
 from .returns import validate_rate_frame
 
@@ -28,6 +33,12 @@ def _safe_source_url(value):
     return None
 
 
+def _is_routine_report(row):
+    title = (row.get("title") or "").strip()
+    return any(row.get("source") == source and title.startswith(prefix)
+               for source, prefix in ROUTINE_REPORTS)
+
+
 def _point(dates, rates, index, event_date):
     if not 0 <= index < len(dates):
         return None
@@ -45,6 +56,21 @@ def _change(before, after):
     if not isfinite(value):
         raise AnalyticsDataError("이벤트 환율 변화율 계산 범위를 초과했습니다.")
     return value
+
+
+def select_highlights(events):
+    """Newest Japanese announcements first, then others; fill any shortage.
+
+    events must be sorted oldest first. Sources whose AI analysis is switched
+    off (e.g. Bank of Japan while awaiting permission) are not highlighted.
+    """
+    newest = [event for event in reversed(events)
+              if AI_ANALYSIS_SOURCE_POLICY.get(event["source"])]
+    japan = [event for event in newest if event["source"] in JAPAN_SOURCES]
+    others = [event for event in newest if event["source"] not in JAPAN_SOURCES]
+    other_count = min(len(others), HIGHLIGHT_COUNT - min(len(japan), HIGHLIGHT_JAPAN_COUNT))
+    chosen = japan[:HIGHLIGHT_COUNT - other_count] + others[:other_count]
+    return [event["news_id"] for event in chosen]
 
 
 def match_economic_events(df, rows, start_date, end_date):
@@ -66,7 +92,8 @@ def match_economic_events(df, rows, start_date, end_date):
         # Defense in depth: even a direct call must not expose disallowed analysis.
         if (row.get("analysis_status") != "COMPLETED"
                 or row.get("analysis_allowed") is not True
-                or row.get("is_key_event") is not True):
+                or row.get("is_key_event") is not True
+                or _is_routine_report(row)):
             continue
         event_date = row.get("event_date")
         published = row.get("published_at")
@@ -105,6 +132,7 @@ def match_economic_events(df, rows, start_date, end_date):
         "same_day_count": sum(item["same_day"] is not None for item in events),
         "before_after_count": sum(item["before_to_after_pct"] is not None for item in events),
         "max_gap_days": MAX_EVENT_GAP_DAYS,
+        "highlight_ids": select_highlights(events),
         "events": events,
     }
 

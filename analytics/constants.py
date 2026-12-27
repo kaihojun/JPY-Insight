@@ -3,3 +3,13 @@ from exchange.constants import CHART_PERIODS, FRANKFURTER_SOURCE
 DEFAULT_ANALYTICS_PERIOD = "1y"
 ANALYTICS_PERIODS = tuple(CHART_PERIODS)
 ANALYTICS_SOURCE = FRANKFURTER_SOURCE
+
+# 맨 위에 보여 줄 발표: 일본을 먼저, 나머지는 그 외 국가
+HIGHLIGHT_COUNT = 3
+HIGHLIGHT_JAPAN_COUNT = 2
+JAPAN_SOURCES = ("Bank of Japan", "Ministry of Finance Japan")
+
+# 매일 나오는 시장 정리 자료는 AI 판단과 관계없이 주요 이벤트에서 제외
+ROUTINE_REPORTS = (
+    ("Bank of Korea", "일일 금융외환시장 동향"),
+)

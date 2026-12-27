@@ -735,3 +735,27 @@ a.menu-link:hover {
         height: 44px;
     }
 }
+
+/* 통계 분석: 한눈에 보는 결과 */
+.an-page .an-headline { font-size:1.25rem; font-weight:700; line-height:1.5; margin-bottom:16px; word-break:keep-all; }
+.an-page .an-position-now { position:relative; width:max-content; max-width:100%; margin-bottom:8px; font-size:.875rem; font-weight:700; color:#1d4ed8; }
+.an-page .an-position-bar { position:relative; height:10px; margin:0 9px; border-radius:5px; background:#dbeafe; }
+.an-page .an-position-mean { position:absolute; top:-4px; width:2px; height:18px; background:#64748b; }
+.an-page .an-position-dot { position:absolute; top:-4px; width:18px; height:18px; border:3px solid #fff; border-radius:50%; background:#2563eb; box-shadow:0 0 0 1px #2563eb; transform:translateX(-50%); }
+.an-page .an-position-scale { display:flex; justify-content:space-between; flex-wrap:wrap; gap:2px 12px; margin-top:10px; font-size:.83rem; color:#64748b; }
+.an-page .an-points { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin-top:18px; }
+.an-page .an-points > div { min-width:0; padding:12px 14px; border:1px solid #e2e8f0; border-radius:8px; background:#f8fafc; }
+.an-page .an-points strong { display:block; margin:2px 0 4px; }
+.an-page .an-recent-events { margin:0; padding:0; list-style:none; }
+.an-page .an-recent-events li { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:8px 16px; padding:12px 0; border-top:1px solid #e2e8f0; }
+.an-page .an-recent-events li > div > span,
+.an-page .an-recent-events li > div > strong { display:block; overflow-wrap:anywhere; }
+.an-page .an-recent-rate { text-align:right; }
+.an-page .an-recent-events li > div > strong { margin-top:3px; }
+.an-page .an-recent-events .source-notice { margin:4px 0 0; padding-top:0; border-top:0; }
+@media (max-width: 576px) { .an-page #anPositionAverage { order:3; flex-basis:100%; text-align:center; } }
+@media (max-width: 768px) {
+    .an-page .an-recent-events li { grid-template-columns:minmax(0,1fr) auto; }
+    .an-page .an-recent-events li > div:first-child { grid-column:1 / -1; }
+    .an-page .an-recent-rate { text-align:left; }
+}

@@ -11,6 +11,14 @@
 
     const periods = new Set(['1m', '3m', '6m', '1y', '5y']);
 
+    const periodLabels = {
+        '1m': '1개월',
+        '3m': '3개월',
+        '6m': '6개월',
+        '1y': '1년',
+        '5y': '5년'
+    };
+
     const colors = {
         rate: '#2563eb',
         ma5: '#ea580c',
@@ -788,6 +796,15 @@
         'Bureau of Labor Statistics': '미국 노동통계국 (BLS)'
     };
 
+    const sourceCountries = {
+        'Bank of Japan': '일본',
+        'Ministry of Finance Japan': '일본',
+        'Federal Reserve': '미국',
+        'Bureau of Economic Analysis': '미국',
+        'Bureau of Labor Statistics': '미국',
+        'Bank of Korea': '한국'
+    };
+
     // 경제 이벤트 상세 정보 표시
     function selectEvent(index) {
         selectedEvent = index;
@@ -1521,6 +1538,260 @@
 
     }
 
+    // 한눈에 보는 결과: 이미 계산된 값과 정해진 규칙만 사용 (AI 미사용)
+    function renderConclusion(result) {
+        const rows = result.series.filter(row => finite(row.rate));
+        const last = rows[rows.length - 1];
+
+        $('anConclusion').hidden = !last;
+
+        if (!last) return;
+
+        const won = value => fmt(value, 'won', 2);
+        const pct = value => fmt(value, 'percent', 2);
+        const rounded = value => Number(value.toFixed(2));
+
+        const {min, max, mean} = result.statistics;
+        const box = result.distribution.boxplot;
+        const change = result.volatility.period_return_pct;
+        const lastDate = window.jpyDates.dots(last.date).slice(5);
+
+        const hasRange = [min, max, mean].every(finite) && max > min;
+        const hasChange = rows.length > 1 && finite(change);
+        const moved = hasChange ? rounded(change) : 0;
+        const tone = moved > 0 ? 'an-up' : moved < 0 ? 'an-down' : '';
+
+        // 상자그림의 하위·상위 25% 경계로 위치 판단
+        const level =
+            !hasRange || !finite(box.q1) || !finite(box.q3)
+                ? null
+                : last.rate < box.q1
+                    ? '낮은 편'
+                    : last.rate > box.q3
+                        ? '높은 편'
+                        : '중간 수준';
+
+        const headline = $('anHeadline');
+
+        headline.replaceChildren();
+
+        if (hasChange) {
+            headline.append(
+                `최근 ${periodLabels[result.period]} 동안 엔화는 `,
+                element(
+                    'span',
+                    moved
+                        ? `${pct(Math.abs(change))} ` +
+                          (moved > 0 ? '올랐습니다' : '내렸습니다')
+                        : '거의 변하지 않았습니다',
+                    tone
+                ),
+                '. '
+            );
+        }
+
+        headline.append(
+            level
+                ? `마지막 환율은 이 기간에서 ${level}입니다.`
+                : `마지막 환율은 ${won(last.rate)}입니다.`
+        );
+
+        // 최저와 최고 사이의 위치
+        $('anPosition').hidden = !hasRange;
+
+        if (hasRange) {
+            const place = value => Math.min(
+                100,
+                Math.max(0, (value - min) / (max - min) * 100)
+            );
+
+            const now = place(last.rate);
+
+            $('anPositionNow').textContent =
+                `마지막 환율(${lastDate}) ${won(last.rate)}`;
+
+            // 글자가 막대 밖으로 나가지 않도록 위치만큼 당김
+            $('anPositionNow').style.left = `${now}%`;
+            $('anPositionNow').style.transform = `translateX(-${now}%)`;
+
+            $('anPositionDot').style.left = `${now}%`;
+            $('anPositionMean').style.left = `${place(mean)}%`;
+
+            $('anPositionMin').textContent = `최저 ${won(min)}`;
+            $('anPositionAverage').textContent = `┃ 평균 ${won(mean)}`;
+            $('anPositionMax').textContent = `최고 ${won(max)}`;
+        }
+
+        const points = $('anPoints');
+
+        points.replaceChildren();
+
+        const add = (label, title, message, className) => {
+            const card = element('div');
+
+            card.append(
+                element('span', label, 'an-note'),
+                element('strong', title, className),
+                element('p', message, 'an-note mb-0')
+            );
+
+            points.append(card);
+        };
+
+        if (hasChange) {
+            add(
+                '기간 흐름',
+                moved > 0 ? '▲ 상승' : moved < 0 ? '▼ 하락' : '변화 거의 없음',
+                `시작 ${won(rows[0].rate)}, 마지막 ${won(last.rate)}입니다.`,
+                tone
+            );
+        }
+
+        if (finite(last.ma60)) {
+            const gap = rounded(last.rate - last.ma60);
+
+            add(
+                '최근 위치',
+                gap > 0
+                    ? '60일 평균보다 높음'
+                    : gap < 0
+                        ? '60일 평균보다 낮음'
+                        : '60일 평균과 같음',
+                `최근 60개 관측값 평균은 ${won(last.ma60)}` +
+                (
+                    gap
+                        ? `이며, 차이는 ${won(Math.abs(gap))}입니다.`
+                        : '입니다.'
+                )
+            );
+        }
+
+        const short = last.volatility20_pct;
+        const long = last.volatility60_pct;
+
+        if (finite(short) && finite(long) && long > 0) {
+            // 차이가 10% 이내면 비슷한 것으로 표시
+            const ratio = short / long;
+
+            add(
+                '최근 출렁임',
+                ratio < 0.9
+                    ? '잠잠해짐'
+                    : ratio > 1.1
+                        ? '커짐'
+                        : '비슷함',
+                `20일 변동성 ${pct(short)}, 60일 변동성 ${pct(long)}입니다.`
+            );
+        }
+    }
+
+    // 서버가 고른 공식 발표(일본 우선)와 발표 전후 환율
+    function renderRecentEvents(data) {
+        const list = $('anRecentEvents');
+
+        const recent = (data.highlight_ids || [])
+            .map(id => data.events.findIndex(event => event.news_id === id))
+            .filter(index => index >= 0)
+            .map(index => ({event: data.events[index], index}));
+
+        list.replaceChildren();
+
+        $('anRecentNote').textContent = recent.length
+            ? '최근 일본 발표를 먼저 보여 줍니다. ' +
+              '미국·한국 발표도 원/엔 환율에 영향을 줄 수 있어 함께 표시합니다. ' +
+              '한국어 제목은 AI가 정리했습니다.'
+            : '이 기간에 보여 줄 주요 공식 발표가 없습니다.';
+
+        for (const {event, index} of recent) {
+            const item = element('li');
+            const text = element('div');
+
+            const meta = element('span', null, 'an-note');
+            const country = sourceCountries[event.source];
+
+            if (country) {
+                meta.append(
+                    element(
+                        'span',
+                        country,
+                        'badge me-2 ' + (
+                            country === '일본'
+                                ? 'bg-primary'
+                                : 'bg-light text-dark border'
+                        )
+                    )
+                );
+            }
+
+            meta.append(
+                `${window.jpyDates.dots(event.event_date)} · ` +
+                (sourceLabels[event.source] || event.source)
+            );
+
+            text.append(meta, element('strong', event.title));
+
+            // 일본 재무성 이용 조건(PDL1.0)에 따른 출처 및 가공 표시
+            if (event.source === 'Ministry of Finance Japan') {
+                text.append(
+                    element(
+                        'div',
+                        'ⓘ 일본 재무성 자료(PDL1.0)를 JPY Insight가 AI로 가공',
+                        'source-notice'
+                    )
+                );
+            }
+
+            // 발표 후 관측값이 아직 없으면 당일 환율까지만 비교
+            const [end, value] = event.after
+                ? [event.after, event.before_to_after_pct]
+                : [event.same_day, event.before_to_event_pct];
+
+            const rate = element('div', null, 'an-recent-rate');
+
+            if (event.before && end && finite(value)) {
+                const short = point =>
+                    window.jpyDates.dots(point.date).slice(5);
+
+                rate.append(
+                    element(
+                        'strong',
+                        fmt(value, 'signed', 2),
+                        value > 0 ? 'an-up' : value < 0 ? 'an-down' : ''
+                    ),
+                    element(
+                        'span',
+                        `${short(event.before)} ` +
+                        `${fmt(event.before.rate, 'won', 2)} → ` +
+                        `${short(end)} ${fmt(end.rate, 'won', 2)}`,
+                        'an-note'
+                    )
+                );
+            } else {
+                rate.append(
+                    element('span', '비교할 환율이 아직 없습니다', 'an-note')
+                );
+            }
+
+            const button = element(
+                'button',
+                '자세히',
+                'btn btn-outline-primary btn-sm'
+            );
+
+            button.type = 'button';
+            button.setAttribute('aria-label', `${event.title} 자세히 보기`);
+
+            button.addEventListener('click', () => {
+                $('anEventSelect').value = String(index);
+                selectEvent(index);
+                $('anEventPanel').scrollIntoView({block: 'start'});
+            });
+
+            item.append(text, rate, button);
+            list.append(item);
+        }
+    }
+
     // 전체 분석 결과 표시
     function render(result) {
         root.querySelectorAll(
@@ -1564,8 +1835,10 @@
 
         $('anResults').hidden = false;
 
+        renderConclusion(result);
         renderSummary(result);
         renderEvents(result.events);
+        renderRecentEvents(result.events);
         renderCharts(result);
         renderBoxplot(result.distribution.boxplot);
     }
@@ -1584,6 +1857,7 @@
         setPeriod(period);
         clearCharts();
 
+        $('anConclusion').hidden = true;
         $('anResults').hidden = true;
         $('anLogin').hidden = true;
 
@@ -1684,6 +1958,7 @@
 
             clearCharts();
 
+            $('anConclusion').hidden = true;
             $('anResults').hidden = true;
 
             showStatus(
