@@ -12,7 +12,7 @@ AI는 중앙은행과 정부 기관의 공식 발표만 분석하며, 언론 기
 - 2026-12-23: AWS EC2 기반 Ubuntu 서버 배포, Gunicorn·Caddy·systemd 운영 환경 구성, HTTPS 적용, 데이터 이전 및 RAG 인덱싱, AWS Budgets 비용 관리 설정
 - 2026-12-27: 수집 기관을 3곳에서 5곳으로 확대, 연준·한국은행 원문 분석 범위 개선, 실시간 엔화 뉴스와 통계 분석 결론 카드 추가 (로컬에서 확인, AWS에는 미배포)
 - 최종 제공 기능: 환율 조회 및 데이터 수집, 투자 기록 및 손익 관리, AI 공식 발표 분석 및 브리핑, RAG 기반 질의응답, 환율 통계 분석 및 시각화
-- ARIMA 환율 예측은 별도로 구현·검증했으나 최종 서비스에서는 비활성화했습니다. 목표 환율 알림은 최종 제공 범위에 포함하지 않습니다.
+- 목표 환율 알림은 최종 제공 범위에 포함하지 않습니다.
 
 ### 최근 개선 (2026-12-27)
 
@@ -53,7 +53,6 @@ AI는 중앙은행과 정부 기관의 공식 발표만 분석하며, 언론 기
 | RAG | Gemini Embedding (`gemini-embedding-001`), ChromaDB, 코사인 유사도 검색 |
 | Testing | Django TestCase, SimpleTestCase, unittest.mock |
 | Infrastructure / Deployment | AWS EC2, Amazon EBS, Ubuntu Server 24.04 LTS, Gunicorn, Caddy, systemd, AWS Budgets |
-| Experimental Forecast | statsmodels, scikit-learn (예측 기능 비활성화) |
 
 정확한 패키지 버전은 `requirements.txt`를 기준으로 하며 RAG의 추가 의존성(ChromaDB)은 `requirements-rag.txt`에서 관리합니다.
 
@@ -437,12 +436,11 @@ JPY-Insight/
 ├── portfolio/     # 투자 거래 및 금융 계산
 ├── news/          # RSS 수집·HTML/PDF 처리·AI 분석·브리핑·RAG
 ├── analytics/     # 환율 통계 분석
-├── forecast/      # ARIMA 예측 실험 및 테스트 (웹 기능 비활성화)
 ├── alerts/        # 목표 환율 알림 확장용 (미제공)
 ├── config/        # Django 설정 및 URL
 ├── templates/     # 화면 템플릿
 ├── static/        # CSS, JavaScript, 이미지
-├── scripts/       # 분석 환경 및 예측 검증 스크립트
+├── scripts/       # 분석 환경·API 연결·RAG 확인 스크립트
 ├── .env.example
 ├── manage.py
 ├── requirements.txt
@@ -692,15 +690,14 @@ python manage.py index_rag_news --limit 30
 
 ## 13. 자동화 테스트
 
-개발 중 작성한 Django 앱 테스트를 최종 서비스 제공 범위와 예측 실험 범위로 분리하여 관리합니다.
+Django 앱별 자동화 테스트로 주요 기능을 검증합니다.
 
 | 범위 (2026-12-27 실행) | 테스트 수 | 결과 |
 |---|---:|---|
 | 뉴스 수집·AI 분석·브리핑·RAG (`news`) | 454 | 통과 |
 | 환율 통계 분석 (`analytics`) | 125 | 통과 |
 | 계정·대시보드·환율·투자 기록·알림 | 157 | 156개 통과, 1개 건너뜀 |
-| ARIMA 예측 실험 (`forecast`) | 214 | 통과 |
-| **Django 앱 테스트 합계** | **950** | **실패 0개** |
+| **Django 앱 테스트 합계** | **736** | **실패 0개** |
 
 Windows/Python 3.13 환경에서 저장소 내용만 새 폴더에 꺼내 실행한 결과입니다. 건너뛴 1개는 파일 기반 SQLite 테스트 DB가 필요한 동시 매도 테스트입니다. 이와 별도로 통계 분석 해석 문장 규칙의 Node.js 테스트 15개도 통과했습니다. Gemini API 응답은 Mock을 사용해 검증하며, 수동 검증 스크립트는 포함하지 않습니다. 같은 결과는 다음 명령으로 확인할 수 있습니다.
 
@@ -719,9 +716,6 @@ python manage.py test news.test_rag news.test_rag_polish news.test_ai_scheduler 
 
 # ChromaDB 서버 실행 상태에서 프로세스 간 색인 반영 검증 (Gemini 호출 없음)
 python scripts/check_rag_http.py
-
-# 예측 실험 테스트 (웹 기능 활성화와 별개)
-python manage.py test forecast -v 2
 ```
 
 외부 RSS 및 AI 요청을 Mock으로 대체한 테스트는 실제 제공처의 요청량을 소모하지 않습니다. Django 테스트 DB와 실제 개발 DB를 분리하고, 화면 및 반응형 UI는 별도의 수동 검증으로 확인합니다.
@@ -732,7 +726,6 @@ python manage.py test forecast -v 2
 - **RAG 고도화:** 검색 품질 평가 데이터셋 구축, 검색 결과 출처 다양성 개선, 유사도 기준 조정 및 검색·답변 정확도 개선을 후속 과제로 남겨두었습니다.
 - **경제 이벤트 분석:** 주요 경제 지표를 추가 수집하고 통계적 분석 기법을 확대할 예정입니다.
 - **운영 환경:** 로컬 개발 후 AWS EC2 환경에 배포하여 외부 HTTPS 접속을 확인했습니다. 향후 서버 모니터링, 자동 백업 및 장기 운영 안정성 검증을 개선할 예정입니다.
-- **예측:** ARIMA 모델 학습·평가 및 백테스트 관련 코드와 테스트를 보존하되 현재 웹 서비스에는 제공하지 않습니다.
 
 ## 15. 유지보수 및 주의 사항
 
