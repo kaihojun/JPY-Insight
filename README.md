@@ -190,7 +190,8 @@ flowchart TD
 - **Transform:** 경제 키워드 필터링, HTML 및 추적용 URL 파라미터 제거, 날짜 정규화
 - **Load:** 최근 30일 수집 범위 검사, URL Unique 제약과 `get_or_create()`를 통한 중복 방지
 - 동일 URL 재수집 시 기존 AI 분석 결과 유지, 저장 단위 실패 격리
-- 뉴스 출처·분석 상태·날짜 필터, 페이지네이션, 원문 링크 제공
+- 출처·분석 상태·날짜 필터, 공식 발표·언론 뉴스 배지, 페이지네이션, 원문 링크 제공(자료 종류 필터는 언론 뉴스가 저장된 경우에만 표시)
+- **실시간 엔화 뉴스:** 사용자가 검색어를 누를 때만 네이버 뉴스 검색 API를 조회합니다. NAVER API HUB 이용약관에 따라 결과를 저장·캐싱하거나 AI에 입력하지 않으며, 받은 순서 그대로 출처와 원문 링크를 표시합니다.
 
 ### 5.4 Gemini 기반 뉴스 분석
 
@@ -348,6 +349,7 @@ erDiagram
         integer id PK
         string title
         string source
+        string source_type
         string source_url UK
         datetime published_at
         boolean analysis_allowed
@@ -441,7 +443,7 @@ python -m pip check
 Copy-Item .env.example .env
 ```
 
-`.env.example`의 변수명을 유지한 채 `.env`에 실제 설정값을 입력합니다. `DJANGO_SECRET_KEY`는 필수이며 `DJANGO_DEBUG=True`는 로컬 개발에서만 사용합니다. Twelve Data API 키는 시장 환율 수집에 필요합니다. AI 분석에는 `GEMINI_API_KEY`, `GEMINI_MODEL`을 설정합니다. 실제 테스트 모델은 `gemini-3.1-flash-lite`였으며 사용 가능한 모델은 계정과 제공처 정책에 따라 확인합니다. Frankfurter 및 현재 활성 RSS는 별도 API 키 없이 접근합니다. BOJ/BOK의 AI 원문 분석은 기본 비활성화이며 원문 이용 정책을 확인한 경우에만 해당 환경변수를 설정합니다. 이메일 설정은 현재 서비스 범위에서 사용하지 않습니다.
+`.env.example`의 변수명을 유지한 채 `.env`에 실제 설정값을 입력합니다. `DJANGO_SECRET_KEY`는 필수이며 `DJANGO_DEBUG=True`는 로컬 개발에서만 사용합니다. Twelve Data API 키는 시장 환율 수집에 필요합니다. AI 분석에는 `GEMINI_API_KEY`, `GEMINI_MODEL`을 설정합니다. 실제 테스트 모델은 `gemini-3.1-flash-lite`였으며 사용 가능한 모델은 계정과 제공처 정책에 따라 확인합니다. 실시간 엔화 뉴스에는 NAVER API HUB에서 발급한 `NAVER_API_KEY_ID`(Client ID), `NAVER_API_KEY`(Client Secret)가 필요하며, 비어 있으면 안내 문구와 네이버 검색 링크만 표시합니다. Frankfurter 및 현재 활성 RSS는 별도 API 키 없이 접근합니다. BOJ/BOK의 AI 원문 분석은 기본 비활성화이며 원문 이용 정책을 확인한 경우에만 해당 환경변수를 설정합니다. 이메일 설정은 현재 서비스 범위에서 사용하지 않습니다.
 
 RAG 이용 시 기존 Gemini API 설정을 유지하고 다음 환경변수를 설정합니다. 기본값은 비활성화입니다.
 

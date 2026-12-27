@@ -495,6 +495,18 @@
     align-items: end;
 }
 
+/* 자료 종류 필터가 보일 때 */
+@media (min-width: 1201px) {
+
+    .nw-filter:has(#type) {
+        grid-template-columns:
+            repeat(3, minmax(0, 1fr))
+            repeat(2, minmax(0, 0.85fr))
+            auto;
+    }
+
+}
+
 .nw-filter .form-control {
     width: 100%;
     min-width: 0;

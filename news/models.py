@@ -15,6 +15,10 @@ class News(models.Model):
         FAILED = "FAILED", "분석 실패"
         SKIPPED = "SKIPPED", "분석 제외"
 
+    class SourceType(models.TextChoices):
+        OFFICIAL = "OFFICIAL", "공식 발표"
+        PRESS = "PRESS", "언론 뉴스"
+
     title = models.CharField(max_length=300)
 
     summary = models.TextField()
@@ -29,6 +33,15 @@ class News(models.Model):
     analysis = models.TextField()
 
     source = models.CharField(max_length=150)
+
+    # 경제기관 공식 발표와 언론 뉴스 구분
+    source_type = models.CharField(
+        max_length=10,
+        choices=SourceType.choices,
+        default=SourceType.OFFICIAL,
+        db_index=True,
+        verbose_name="자료 종류"
+    )
 
     source_url = models.URLField(
         max_length=2048,

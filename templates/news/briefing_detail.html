@@ -25,7 +25,7 @@
                     {% include "news/thumbnail.html" with item=item only %}
                     <div class="news-thumb-content">
                         <div class="briefing-header mb-2">
-                            <span class="briefing-meta">{{ item.source }}{% if item.category %} · {{ item.category }}{% endif %}</span>
+                            <span class="briefing-meta">{% include "news/source_type_badge.html" with item=item only %} {{ item.source }}{% if item.category %} · {{ item.category }}{% endif %}</span>
                             {% if item.impact == "STRONG" %}
                                 <span class="badge bg-danger">강세 요인</span>
                             {% elif item.impact == "WEAK" %}

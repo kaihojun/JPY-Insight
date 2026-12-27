@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load static tz %}
+
+{% block title %}실시간 엔화 뉴스 | JPY Insight{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/news.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="news-page">
+
+    <div class="mb-4">
+        <a href="{% url 'news:index' %}" class="small text-decoration-none">← 경제 뉴스·공식 발표</a>
+        <h2 class="fw-bold mt-2 mb-2">실시간 엔화 뉴스</h2>
+        <p class="text-muted mb-0">
+            검색어를 누르면 네이버 뉴스 검색 결과를 바로 불러옵니다.
+            이 화면의 기사는 저장하지 않으며 AI 분석에 사용하지 않습니다.
+        </p>
+    </div>
+
+    <form method="get" class="d-flex flex-wrap gap-2 mb-4" aria-label="뉴스 검색어">
+        {% for query in queries %}
+            <button type="submit" name="q" value="{{ query }}"
+                    class="btn {% if query == selected_query %}btn-primary{% else %}btn-outline-primary{% endif %}"
+                    {% if query == selected_query %}aria-current="true"{% endif %}>{{ query }}</button>
+        {% endfor %}
+    </form>
+
+    {% if error_message %}
+        <div class="alert alert-warning" role="alert">
+            {{ error_message }}
+            <a href="{{ naver_search_url }}" target="_blank" rel="noopener noreferrer" class="alert-link">네이버에서 직접 보기 ↗</a>
+        </div>
+    {% elif selected_query %}
+        <section class="dashboard-card" aria-labelledby="live-news-heading">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <h3 id="live-news-heading" class="h5 fw-bold mb-0">네이버 뉴스 검색 결과: {{ selected_query }}</h3>
+                <a href="{{ naver_search_url }}" target="_blank" rel="noopener noreferrer" class="small text-decoration-none">네이버에서 더 보기 ↗</a>
+            </div>
+            {% for item in items %}
+                <article class="border-top py-3">
+                    <div class="text-muted small mb-1">
+                        {{ item.source|default:"출처 미확인" }}{% if item.published_at %} · {{ item.published_at|timezone:"Asia/Seoul"|date:"Y.m.d H:i" }} KST{% endif %}
+                    </div>
+                    <h4 class="h6 fw-semibold mb-1 text-break">
+                        {% if item.article_url %}<a href="{{ item.article_url }}" target="_blank" rel="noopener noreferrer" class="text-reset text-decoration-none">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}
+                    </h4>
+                    <p class="small text-secondary mb-2 text-break">{{ item.description }}</p>
+                    <div class="d-flex gap-3 small">
+                        {% if item.article_url %}<a href="{{ item.article_url }}" target="_blank" rel="noopener noreferrer" class="text-decoration-none">기사 원문 보기 ↗</a>{% endif %}
+                        {% if item.naver_url %}<a href="{{ item.naver_url }}" target="_blank" rel="noopener noreferrer" class="text-decoration-none">네이버 뉴스에서 보기 ↗</a>{% endif %}
+                    </div>
+                </article>
+            {% empty %}
+                <p class="text-muted border-top pt-3 mb-0">검색 결과가 없습니다.</p>
+            {% endfor %}
+        </section>
+    {% endif %}
+
+    <p class="text-muted small mt-4 mb-0">
+        기사의 저작권은 각 언론사에 있습니다. 네이버™는 NAVER®의 등록상표입니다.
+    </p>
+
+</div>
+{% endblock %}

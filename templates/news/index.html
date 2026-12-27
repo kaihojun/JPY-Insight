@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block title %}
-AI 경제 뉴스 | JPY Insight
+경제 뉴스·공식 발표 | JPY Insight
 {% endblock %}
 
 {% block extra_css %}
@@ -17,7 +17,7 @@ AI 경제 뉴스 | JPY Insight
     <div class="mb-4">
 
         <h2 class="fw-bold mb-2">
-            엔화 경제 뉴스
+            엔화 경제 뉴스·공식 발표
         </h2>
 
         <p class="text-muted mb-0">
@@ -28,11 +28,12 @@ AI 경제 뉴스 | JPY Insight
     </div>
 
 
-    {% if rag_enabled %}
-    <div class="mb-4">
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <a href="{% url 'news:live_news' %}" class="btn btn-outline-primary">실시간 엔화 뉴스</a>
+        {% if rag_enabled %}
         <a href="{% url 'news:rag_qa' %}" class="btn btn-outline-primary">AI 경제 질의응답</a>
+        {% endif %}
     </div>
-    {% endif %}
 
     <!-- AI 경제 브리핑 -->
     {% include "news/briefing.html" with briefing=selected_briefing briefing_heading=briefing_heading briefing_error=briefing_load_error compact=False %}
@@ -128,6 +129,42 @@ AI 경제 뉴스 | JPY Insight
             <input type="hidden" name="briefing"
            value="{{ briefing_mode }}">
 
+            {% if show_type_filter %}
+            <!-- 자료 종류 -->
+            <div>
+
+                <label for="type"
+                    class="form-label">
+                    자료 종류
+                </label>
+
+                <select name="type"
+                        id="type"
+                        class="form-select">
+
+                    <option value="">
+                        전체 종류
+                    </option>
+
+                    {% for value, label in type_options %}
+
+                        <option value="{{ value }}"
+                            {% if selected_type == value %}
+                                selected
+                            {% endif %}>
+
+                            {{ label }}
+
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+
+            {% endif %}
             <!-- 뉴스 출처 -->
             <div>
 
@@ -308,6 +345,8 @@ AI 경제 뉴스 | JPY Insight
                         <div class="nw-meta">
 
                             <span>
+
+                                {% include "news/source_type_badge.html" with item=item only %}
 
                                 {{ item.source }}
 

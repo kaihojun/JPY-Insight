@@ -213,6 +213,10 @@ LOGGING = {
 # Gemini API
 # ==================================================
 
+# 네이버 뉴스 검색(NAVER API HUB), 비어 있으면 조회하지 않음
+NAVER_API_KEY_ID = os.getenv('NAVER_API_KEY_ID', '').strip()
+NAVER_API_KEY = os.getenv('NAVER_API_KEY', '').strip()
+
 GEMINI_API_KEY = os.getenv(
     "GEMINI_API_KEY",
     "",

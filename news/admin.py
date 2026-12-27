@@ -9,6 +9,7 @@ class NewsAdmin(admin.ModelAdmin):
     list_display = (
         "title",
         "source",
+        "source_type",
         "impact",
         "analysis_allowed",
         "analysis_status",
@@ -17,6 +18,7 @@ class NewsAdmin(admin.ModelAdmin):
     )
 
     list_filter = (
+        "source_type",
         "source",
         "impact",
         "analysis_allowed",

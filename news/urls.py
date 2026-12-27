@@ -3,6 +3,7 @@ from django.urls import path
 from . import views
 from . import briefing_views
 from . import rag_views
+from . import live_views
 
 
 app_name = "news"
@@ -17,6 +18,8 @@ urlpatterns = [
         views.index,
         name="index",
     ),
+
+    path("live/", live_views.live_news, name="live_news"),
 
     path(
         "briefings/",

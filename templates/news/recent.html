@@ -38,6 +38,7 @@
                             align-items-center gap-2 mb-2">
 
                     <span class="text-muted small">
+                        {% include "news/source_type_badge.html" with item=item only %}
                         {{ item.source }}
                     </span>
 

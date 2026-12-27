@@ -254,6 +254,100 @@ class NewsPageTests(TestCase):
             [self.fed_news],
         )
 
+    def test_source_type_filter(self):
+
+        press_news = create_test_news(
+            4,
+            title="Yen press article",
+            source="example.com",
+            source_type=News.SourceType.PRESS,
+        )
+
+        cases = {
+            "OFFICIAL": [
+                self.boj_news,
+                self.pending_news,
+                self.fed_news,
+            ],
+            "PRESS": [press_news],
+        }
+
+        for value, expected in cases.items():
+
+            with self.subTest(value=value):
+
+                response = self.client.get(
+                    self.url,
+                    {"type": value},
+                )
+
+                self.assertEqual(
+                    list(response.context["page_obj"]),
+                    expected,
+                )
+
+                self.assertEqual(
+                    response.context["selected_type"],
+                    value,
+                )
+
+        # 잘못된 값은 전체 조회
+        response = self.client.get(
+            self.url,
+            {"type": "UNKNOWN"},
+        )
+
+        self.assertEqual(
+            response.context["total_count"], 4
+        )
+
+    def test_source_type_filter_hidden_without_press(self):
+
+        response = self.client.get(
+            self.url,
+            {"type": "PRESS"},
+        )
+
+        self.assertNotContains(response, 'name="type"')
+        self.assertEqual(
+            response.context["total_count"], 3
+        )
+        self.assertContains(
+            response, reverse("news:live_news")
+        )
+
+    def test_source_type_badge(self):
+
+        official = (
+            '<span class="badge border '
+            'border-primary text-primary">공식 발표</span>'
+        )
+
+        press = (
+            '<span class="badge border '
+            'border-secondary text-secondary">언론 뉴스</span>'
+        )
+
+        create_test_news(
+            4,
+            source="example.com",
+            source_type=News.SourceType.PRESS,
+        )
+
+        for url in (self.url, reverse("dashboard:index")):
+
+            with self.subTest(url=url):
+
+                response = self.client.get(url)
+
+                self.assertContains(
+                    response, official, count=3, html=True
+                )
+
+                self.assertContains(
+                    response, press, count=1, html=True
+                )
+
     def test_combined_filter(self):
 
         response = self.client.get(

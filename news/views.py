@@ -47,6 +47,11 @@ def parse_filter_date(value):
 def index(request):
     """경제 뉴스 조회 페이지."""
 
+    selected_type = request.GET.get(
+        "type",
+        ""
+    )
+
     selected_source = request.GET.get(
         "source",
         ""
@@ -74,7 +79,18 @@ def index(request):
         for value, label in status_options
     }
 
+    # 언론 뉴스가 있을 때만 자료 종류 필터 표시
+    show_type_filter = all_news.filter(
+        source_type=News.SourceType.PRESS
+    ).exists()
+
     # 잘못된 필터 값은 전체 조회로 처리
+    if (
+        not show_type_filter
+        or selected_type not in News.SourceType.values
+    ):
+        selected_type = ""
+
     if selected_source not in source_options:
         selected_source = ""
 
@@ -157,6 +173,12 @@ def index(request):
 
     # 뉴스 필터링
     queryset = all_news
+
+    if selected_type:
+
+        queryset = queryset.filter(
+            source_type=selected_type
+        )
 
     if selected_source:
 
@@ -250,9 +272,12 @@ def index(request):
 
         "total_count": paginator.count,
 
+        "show_type_filter": show_type_filter,
+        "type_options": News.SourceType.choices,
         "source_options": source_options,
         "status_options": status_options,
 
+        "selected_type": selected_type,
         "selected_source": selected_source,
         "selected_status": selected_status,
 
