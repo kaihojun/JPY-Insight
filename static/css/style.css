@@ -537,7 +537,6 @@ a.menu-link:hover {
 @media (max-width: 1100px) { .an-page .an-kpis,.an-page .an-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width: 576px) { .an-page .an-chart { height:250px; } .an-page .an-kpis,.an-page .an-metrics { gap:8px; } .an-page .an-event-grid { grid-template-columns:1fr; } .an-page .an-kpis .dashboard-card { padding:14px; } }
 @media (max-width: 360px) { .an-page .an-kpis,.an-page .an-metrics { grid-template-columns:1fr; } }
-@media (max-width: 576px) { .an-page .an-boxplot { overflow-x:auto; } .an-page .an-boxplot svg { min-width:550px; } }
 
 /* =========================================
    통계분석 - 사용자 친화적 해석
@@ -575,8 +574,8 @@ a.menu-link:hover {
 
 /* 그래프 보는 방법 */
 .an-page .an-guide {
-    margin-top: 20px;
-    padding: 16px 18px;
+    margin-top: 12px;
+    padding: 12px 18px;
     border: 1px solid #e2e8f0;
     border-radius: 9px;
     background: #f8fafc;
@@ -758,4 +757,21 @@ a.menu-link:hover {
     .an-page .an-recent-events li { grid-template-columns:minmax(0,1fr) auto; }
     .an-page .an-recent-events li > div:first-child { grid-column:1 / -1; }
     .an-page .an-recent-rate { text-align:left; }
+}
+
+/* 통계 분석: 보조 그래프 2열 배치 */
+.an-page .an-chart-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:1.5rem; }
+.an-page .an-guide > summary + * { margin-top:10px; }
+@media (min-width: 1100px) { .an-page .an-chart-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+/* 통계 분석: 쉬운 결론을 먼저, 자세한 숫자는 작게 */
+.an-page .an-insight strong { display:block; margin-bottom:4px; color:#0f172a; font-size:1rem; }
+.an-page .an-insight .an-figures,
+.an-page .an-summary-item .an-figures {
+    margin:8px 0 0;
+    padding-top:8px;
+    border-top:1px solid #dbe3ee;
+    color:#64748b;
+    font-size:0.8rem;
+    line-height:1.65;
 }

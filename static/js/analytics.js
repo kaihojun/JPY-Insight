@@ -41,27 +41,29 @@
     const finite = value =>
         typeof value === 'number' && Number.isFinite(value);
 
-    const fmt = (value, kind = 'number', precision = 4) => {
+    const fmt = (value, kind = 'number', precision = 2) => {
         if (value == null) return '—';
 
-        if (kind === 'text') {
-            return typeof value === 'string' ? value : '—';
+        if (kind === 'date') {
+            return typeof value === 'string'
+                ? window.jpyDates.dots(value)
+                : '—';
         }
 
         if (!finite(value)) return '—';
 
+        const digits = kind === 'integer' ? 0 : precision;
+
+        // 자릿수를 고정하고, 반올림해 0이 된 값에는 부호를 붙이지 않음
         const n = value.toLocaleString('ko-KR', {
-            maximumFractionDigits:
-                kind === 'integer' ? 0 : precision
+            minimumFractionDigits: digits,
+            maximumFractionDigits: digits,
+            signDisplay: kind === 'signed' ? 'exceptZero' : 'negative'
         });
 
         if (kind === 'won') return n + '원';
 
-        if (kind === 'signed') {
-            return (value > 0 ? '+' : '') + n + '%';
-        }
-
-        return kind === 'percent' ? n + '%' : n;
+        return ['percent', 'signed'].includes(kind) ? n + '%' : n;
     };
 
     const element = (tag, value, className) => {
@@ -299,9 +301,70 @@
         }
     };
 
+    // 5년은 하루 단위 막대와 선이 겹치므로 단순하게 표시
+    const isLong = result => result.period === '5y';
+
+    // 월별 변화율: 전월 마지막 관측값 대비 (첫 달은 첫 관측값 대비)
+    function monthlyChanges(series) {
+        const rows = series
+            .filter(row => finite(row.rate) && row.rate > 0)
+            .slice()
+            .sort((a, b) => a.date.localeCompare(b.date));
+
+        const ends = new Map();
+
+        rows.forEach(row => ends.set(row.date.slice(0, 7), row));
+
+        let base = rows[0];
+
+        return [...ends].flatMap(([month, end]) => {
+            const start = base;
+
+            base = end;
+
+            // 첫 달 관측값이 하나뿐이면 비교할 값이 없음
+            if (start === end) return [];
+
+            return [{
+                month: window.jpyDates.dots(month),
+                x: (day(start.date) + day(end.date)) / 2,
+                change: (end.rate / start.rate - 1) * 100
+            }];
+        });
+    }
+
+    const longReturnTexts = {
+        anReturnsTitle: '월별 환율 변화율',
+        anReturnsNote:
+            '5년은 하루 막대가 겹치므로, 전월 마지막 환율과 비교한 ' +
+            '월별 변화율로 보여 줍니다.',
+        anReturnsGuide:
+            '막대 하나가 한 달입니다. 막대가 길수록 그달에 환율이 ' +
+            '크게 움직였다는 뜻입니다. 첫 달은 조회 기간의 첫 환율과 비교합니다.'
+    };
+
+    const defaultReturnTexts = Object.fromEntries(
+        Object.keys(longReturnTexts).map(id => [id, $(id).textContent])
+    );
+
     // 통계분석 그래프 생성
     function renderCharts(result) {
         const series = result.series;
+        const long = isLong(result);
+
+        Object.entries(
+            long ? longReturnTexts : defaultReturnTexts
+        ).forEach(([id, text]) => {
+            $(id).textContent = text;
+        });
+
+        $('anReturns').setAttribute(
+            'aria-label',
+            long ? '월별 환율 변화율' : '관측일별 환율 변화율'
+        );
+
+        $('anTrendHint').hidden = !long;
+        $('anVolatilityHint').hidden = !long;
 
         // 상단 엔화 환율 추이 그래프
         $('anOverviewPanel').hidden = false;
@@ -379,7 +442,10 @@
             {
                 datasets: [
                     lineData(series, 'rate', '환율', colors.rate),
-                    lineData(series, 'ma5', 'MA5', colors.ma5),
+                    {
+                        ...lineData(series, 'ma5', 'MA5', colors.ma5),
+                        hidden: long
+                    },
                     lineData(series, 'ma20', 'MA20', colors.ma20),
                     lineData(series, 'ma60', 'MA60', colors.ma60)
                 ]
@@ -389,8 +455,39 @@
         );
 
         /*
-         * 2. 관측일별 환율 변화율
+         * 2. 관측일별 환율 변화율 (5년은 월별)
          */
+
+        const months = long ? monthlyChanges(series) : [];
+
+        const bars = long
+            ? months.map(m => ({x: m.x, y: m.change}))
+            : series.map(r => ({x: day(r.date), y: r.simple_return_pct}));
+
+        const returnOpts = dateOptions(result, '변화율 (%)');
+
+        // 막대그래프의 기본 좌우 여백을 없애 기간 전체를 사용
+        returnOpts.scales.x.offset = false;
+
+        // 막대 색의 뜻을 범례에 표시
+        returnOpts.plugins.legend = {
+            onClick: () => {},
+            labels: {
+                generateLabels: () => [
+                    ['상승', '#dc2626'],
+                    ['하락', '#2563eb']
+                ].map(([text, color]) => ({
+                    text,
+                    fillStyle: color,
+                    strokeStyle: color
+                }))
+            }
+        };
+
+        if (long) {
+            returnOpts.plugins.tooltip.callbacks.title = items =>
+                items.length ? months[items[0].dataIndex].month : '';
+        }
 
         makeChart(
             'anReturns',
@@ -400,24 +497,26 @@
                     {
                         label: '환율 변화율',
 
-                        data: series.map(r => ({
-                            x: day(r.date),
-                            y: r.simple_return_pct
-                        })),
+                        data: bars,
 
-                        backgroundColor: series.map(r =>
-                            r.simple_return_pct > 0
+                        backgroundColor: bars.map(bar =>
+                            bar.y > 0
                                 ? '#dc2626'
-                                : r.simple_return_pct < 0
+                                : bar.y < 0
                                     ? '#2563eb'
                                     : '#94a3b8'
                         ),
 
-                        maxBarThickness: 12
+                        // 막대가 1px보다 얇아져 흐려지지 않도록 고정
+                        barThickness: long ? 'flex' : bars.length > 180 ? 1 : undefined,
+                        maxBarThickness: 12,
+
+                        // 양 끝 막대가 잘리지 않도록 여유를 둠
+                        clip: 8
                     }
                 ]
             },
-            dateOptions(result, '변화율 (%)')
+            returnOpts
         );
 
         /*
@@ -429,12 +528,15 @@
             'line',
             {
                 datasets: [
-                    lineData(
-                        series,
-                        'volatility20_pct',
-                        '20일',
-                        '#ea580c'
-                    ),
+                    {
+                        ...lineData(
+                            series,
+                            'volatility20_pct',
+                            '20일',
+                            '#ea580c'
+                        ),
+                        hidden: long
+                    },
 
                     lineData(
                         series,
@@ -583,11 +685,16 @@
         const low = box.min - pad;
         const high = box.max + pad;
 
+        // 실제 너비에 맞춰 그려 좁은 카드에서도 글자 크기를 유지
+        const width = Math.max(280, Math.min(800, host.clientWidth || 800));
+        const right = width - 45;
+        const steps = width < 480 ? 3 : 5;
+
         const x = v =>
-            45 + (v - low) / (high - low) * 710;
+            45 + (v - low) / (high - low) * (right - 45);
 
         const svg = svgEl('svg', {
-            viewBox: '0 0 800 155',
+            viewBox: `0 0 ${width} 155`,
             'aria-hidden': 'true'
         });
 
@@ -605,7 +712,7 @@
             x2,
             y2,
             stroke,
-            width = 1
+            thickness = 1
         ) =>
             add('line', {
                 x1,
@@ -613,14 +720,14 @@
                 x2,
                 y2,
                 stroke,
-                'stroke-width': width
+                'stroke-width': thickness
             });
 
         // X축 생성
-        line(45, 112, 755, 112, '#94a3b8');
+        line(45, 112, right, 112, '#94a3b8');
 
-        for (let i = 0; i <= 5; i++) {
-            const v = low + (high - low) * i / 5;
+        for (let i = 0; i <= steps; i++) {
+            const v = low + (high - low) * i / steps;
             const px = x(v);
 
             line(px, 112, px, 119, '#94a3b8');
@@ -634,9 +741,7 @@
                     'text-anchor': 'middle',
                     fill: '#475569'
                 },
-                v.toLocaleString('ko-KR', {
-                    maximumFractionDigits: 2
-                })
+                fmt(v)
             );
         }
 
@@ -987,22 +1092,30 @@
             return;
         }
 
-        events.forEach((event, i) => {
+        // 최신 발표부터 표시 (값은 원래 순서의 위치)
+        const latest = events.length - 1;
+
+        for (let i = latest; i >= 0; i--) {
+            const event = events[i];
+
             const opt = element(
                 'option',
-                window.jpyDates.dots(event.event_date) +
-                ' · ' + event.title
+                [
+                    window.jpyDates.dots(event.event_date),
+                    sourceCountries[event.source],
+                    event.title
+                ].filter(Boolean).join(' · ')
             );
 
             opt.value = String(i);
 
             select.append(opt);
-        });
+        }
 
         select.disabled = false;
-        select.value = '0';
+        select.value = String(latest);
 
-        selectEvent(0);
+        selectEvent(latest);
     }
 
     // API 응답 데이터 검증
@@ -1029,6 +1142,47 @@
                 '잘못된 분석 API 응답입니다.'
             );
         }
+    }
+
+    // 상자그림의 하위·상위 25% 경계로 위치 판단
+    const rateLevel = (rate, box) =>
+        !finite(box.q1) || !finite(box.q3) || box.q1 === box.q3
+            ? null
+            : rate < box.q1
+                ? '낮은 편'
+                : rate > box.q3
+                    ? '높은 편'
+                    : '중간 수준';
+
+    // 20일·60일 변동성 비교: 차이가 10% 이내면 비슷한 것으로 표시
+    const swingChange = row => {
+        const short = row?.volatility20_pct;
+        const long = row?.volatility60_pct;
+
+        if (!finite(short) || !finite(long) || long <= 0) return null;
+
+        const ratio = short / long;
+
+        return ratio < 0.9 ? 'down' : ratio > 1.1 ? 'up' : 'same';
+    };
+
+    // 100엔당 환율을 10만 엔 값으로 표시 (천 원 단위): 932 → 93만 2천 원
+    const manWon = thousands => {
+        const man = Math.floor(thousands / 10);
+        const rest = thousands % 10;
+
+        return [man && `${man}만`, rest && `${rest}천`]
+            .filter(Boolean)
+            .join(' ') + ' 원';
+    };
+
+    // 쉬운 결론, 짧은 설명, 자세한 숫자를 차례로 표시
+    function fillInsight(host, {title, message, figures}) {
+        host.replaceChildren();
+
+        if (title) host.append(element('strong', title));
+        if (message) host.append(element('p', message, 'mb-0'));
+        if (figures) host.append(element('p', figures, 'an-figures'));
     }
 
     /*
@@ -1066,7 +1220,7 @@
 
 
         // 종합 해석 카드 생성
-        const add = (label, message) => {
+        const add = (label, content) => {
 
             const row = element(
                 'div',
@@ -1074,10 +1228,11 @@
                 'an-summary-item'
             );
 
-            row.append(
-                element('strong', label),
-                element('p', message, 'mb-0')
-            );
+            const body = element('div');
+
+            fillInsight(body, content);
+
+            row.append(element('span', label, 'an-note'), body);
 
             host.append(row);
 
@@ -1085,13 +1240,11 @@
 
 
         // 그래프별 해석 표시
-        const write = (id, message) => {
+        const write = (id, content) => {
 
             const node = $(id);
 
-            if (node) {
-                node.textContent = message;
-            }
+            if (node) fillInsight(node, content);
 
         };
 
@@ -1105,7 +1258,6 @@
         let boxText = empty;
 
         let period = empty;
-        let recent = empty;
 
 
         /* =====================================
@@ -1213,13 +1365,6 @@
                     '마지막 환율은 ' +
                     comparisons.join(' ');
 
-                recent = ma;
-
-            } else {
-
-                recent =
-                    '마지막 관측일에 비교 가능한 이동평균이 없습니다.';
-
             }
 
         }
@@ -1287,6 +1432,49 @@
                     `(${pct(Math.abs(bottom.simple_return_pct))} 하락)입니다.`;
 
             }
+
+        }
+
+
+        // 5년은 그래프와 같은 월별 기준으로 해석
+        const months = isLong(result) ? monthlyChanges(series) : [];
+
+        if (months.length) {
+
+            const up = months.filter(m => m.change > 0);
+            const down = months.filter(m => m.change < 0);
+
+            const top = months.reduce(
+                (a, b) => b.change > a.change ? b : a
+            );
+
+            const bottom = months.reduce(
+                (a, b) => b.change < a.change ? b : a
+            );
+
+            returns =
+                `월별 변화율 ${months.length}건 중 ` +
+                `상승 ${up.length}건, ` +
+                `하락 ${down.length}건, ` +
+                `보합 ${months.length - up.length - down.length}건입니다.`;
+
+            if (up.length) {
+                returns +=
+                    ` 가장 많이 오른 달은 ${top.month}` +
+                    `(${pct(top.change)} 상승)입니다.`;
+            }
+
+            if (down.length) {
+                returns +=
+                    ` 가장 많이 내린 달은 ${bottom.month}` +
+                    `(${pct(Math.abs(bottom.change))} 하락)입니다.`;
+            }
+
+            returns +=
+                ` 첫 달은 ${window.jpyDates.dots(series[0].date)}부터, ` +
+                '마지막 달은 ' +
+                `${window.jpyDates.dots(series[series.length - 1].date)}` +
+                '까지의 변화입니다.';
 
         }
 
@@ -1449,92 +1637,225 @@
 
 
         /* =====================================
-        6. 그래프별 해석 적용
+        6. 쉬운 결론 (정해진 규칙만 사용, 예측·권유 없음)
         ===================================== */
 
-        write(
-            'anTrendExplain',
-            [trend, ma].filter(Boolean).join(' ')
-        );
+        const name = periodLabels[result.period];
+        const long = isLong(result);
+        const last = series[series.length - 1];
+        const near = value => fmt(value, 'won', 0);
 
-        write(
-            'anReturnsExplain',
-            returns
-        );
+        // 반올림해 같아지는 좁은 구간은 소수점까지 표시
+        const range = (start, end) =>
+            near(start) === near(end)
+                ? `${won(start)}~${won(end)}`
+                : `약 ${fmt(start, 'integer')}~${near(end)}`;
 
-        write(
-            'anVolatilityExplain',
-            rolling
-        );
+        // 기준값과의 차이를 '약 10원 낮습니다'처럼 표시
+        const gapText = diff =>
+            Math.abs(diff) < 0.5
+                ? '거의 같습니다'
+                : `약 ${near(Math.abs(diff))} ` +
+                  (diff > 0 ? '높습니다' : '낮습니다');
 
-        write(
-            'anHistogramExplain',
-            distribution
-        );
+        const easy = {
+            trend: {message: trend},
+            returns: {message: returns},
+            rolling: {message: rolling},
+            distribution: {message: distribution},
+            box: {message: boxText}
+        };
 
-        write(
-            'anBoxExplain',
-            boxText
-        );
+        const change = vol.period_return_pct;
+        const hasChange = series.length > 1 && finite(change);
+
+        const flowTitle = !hasChange
+            ? ''
+            : rounded(change) > 0
+                ? `${name} 전보다 엔화 환율이 올랐습니다.`
+                : rounded(change) < 0
+                    ? `${name} 전보다 엔화 환율이 내렸습니다.`
+                    : `${name} 전과 엔화 환율이 거의 같습니다.`;
+
+        // 10만 엔 값 (천 원 단위)
+        const before = series.length ? Math.round(series[0].rate) : 0;
+        const now = last ? Math.round(last.rate) : 0;
+
+        if (hasChange) {
+            easy.trend = {
+                title: flowTitle,
+                message: before === now
+                    ? `10만 엔은 그때도 지금도 약 ${manWon(now)}입니다.`
+                    : `10만 엔이 ${name} 전에는 약 ${manWon(before)}이었고, ` +
+                      `지금은 약 ${manWon(now)}입니다. (수수료 제외)`,
+                figures: [trend, ma].filter(Boolean).join(' ')
+            };
+        }
+
+        // 오른 날과 내린 날 비교 (5년은 월 단위)
+        const moves = long
+            ? months.map(m => ({label: m.month, value: m.change}))
+            : changes.map(row => ({
+                label: window.jpyDates.dots(row.date),
+                value: row.simple_return_pct
+            }));
+
+        if (moves.length > 1) {
+            const unit = long ? '달' : '날';
+            const up = moves.filter(m => m.value > 0).length;
+            const down = moves.filter(m => m.value < 0).length;
+            const lead = Math.abs(up - down) / moves.length;
+
+            const most = moves.reduce(
+                (a, b) => Math.abs(b.value) > Math.abs(a.value) ? b : a
+            );
+
+            const [more, less] = up > down
+                ? ['오른', '내린']
+                : ['내린', '오른'];
+
+            easy.returns = {
+                title: lead < 0.05
+                    ? `오른 ${unit}과 내린 ${unit}이 비슷했습니다.`
+                    : `${more} ${unit}이 ${less} ${unit}보다 ` +
+                      `${lead < 0.2 ? '조금 ' : ''}많았습니다.`,
+                message: most.value
+                    ? `${long ? '한 달에' : '하루에'} 가장 크게 움직인 폭은 ` +
+                      `${pct(Math.abs(most.value))}입니다. ` +
+                      `(${most.label} ${most.value > 0 ? '상승' : '하락'})`
+                    : '환율이 움직이지 않았습니다.',
+                figures: returns
+            };
+        }
+
+        const swing = swingChange(last);
+
+        if (swing) {
+            easy.rolling = {
+                title: {
+                    down: '최근 환율의 변동 폭이 줄었습니다.',
+                    up: '최근 환율의 변동 폭이 커졌습니다.',
+                    same: '최근 환율의 변동 폭은 전과 비슷합니다.'
+                }[swing],
+                message: {
+                    down: '최근 20일의 움직임이 60일 기준보다 작습니다.',
+                    up: '최근 20일의 움직임이 60일 기준보다 큽니다.',
+                    same: '최근 20일과 60일의 움직임이 비슷합니다.'
+                }[swing],
+                figures: rolling
+            };
+        }
+
+        const peak = Math.max(0, ...validBins.map(b => b.count));
+        const peaks = validBins.filter(b => b.count === peak);
+
+        if (total > 1 && peaks.length === 1 && last) {
+            const [{start, end}] = peaks;
+            const every = Math.round(total / peak);
+
+            const place = last.rate < start
+                ? `이 구간보다 ${gapText(last.rate - start)}`
+                : last.rate > end
+                    ? `이 구간보다 ${gapText(last.rate - end)}`
+                    : '이 구간 안에 있습니다';
+
+            easy.distribution = {
+                title: `${range(start, end)}이 가장 흔했습니다.`,
+                message:
+                    (every > 1
+                        ? `약 ${every}일 중 1일꼴입니다. `
+                        : '대부분의 날이 이 구간이었습니다. ') +
+                    `지금은 ${place.replace('구간보다 거의', '구간과 거의')}.`,
+                figures: distribution
+            };
+        } else if (total > 1 && peaks.length > 1) {
+            easy.distribution = {
+                title: '가장 흔한 환율 구간이 여러 개입니다.',
+                message: '환율이 한곳에 몰리지 않았습니다.',
+                figures: distribution
+            };
+        }
+
+        const level = last ? rateLevel(last.rate, box) : null;
+
+        if (level && finite(box.outlier_count)) {
+            easy.box = {
+                title: `${name} 중 절반은 ${range(box.q1, box.q3)} 사이였습니다.`,
+                message:
+                    {
+                        '낮은 편': '지금은 그보다 낮습니다. ',
+                        '높은 편': '지금은 그보다 높습니다. ',
+                        '중간 수준': '지금도 그 안에 있습니다. '
+                    }[level] +
+                    (box.outlier_count
+                        ? '유난히 높거나 낮았던 날은 ' +
+                          `${box.outlier_count}일입니다.`
+                        : '유난히 튀는 값은 없었습니다.'),
+                figures: boxText
+            };
+        }
+
+        write('anTrendExplain', easy.trend);
+        write('anReturnsExplain', easy.returns);
+        write('anVolatilityExplain', easy.rolling);
+        write('anHistogramExplain', easy.distribution);
+        write('anBoxExplain', easy.box);
 
 
         /* =====================================
         7. 종합 해석 출력
         ===================================== */
 
-        if (!series.length) {
+        if (!last) {
 
-            add(
-                '분석 결과',
-                '조회 기간에 해석할 환율 데이터가 없습니다.'
-            );
+            add('분석 결과', {
+                message: '조회 기간에 해석할 환율 데이터가 없습니다.'
+            });
 
             return;
 
         }
 
+        add('전체 흐름', {
+            title: flowTitle,
+            message: hasChange && before !== now
+                ? `10만 엔 값이 약 ${manWon(Math.abs(now - before))} ` +
+                  `${now > before ? '늘었습니다' : '줄었습니다'}.`
+                : hasChange ? '' : period,
+            figures: hasChange ? period : ''
+        });
 
-        add(
-            '전체 환율 흐름',
+        const compare = (label, value) =>
+            finite(value)
+                ? `${label}${
+                    Math.abs(last.rate - value) < 0.5 ? '과' : '보다'
+                } ${gapText(last.rate - value)}.`
+                : '';
 
-            period +
-
-            (
+        add('지금 위치', {
+            title: level ? `이 기간에서 ${level}입니다.` : '',
+            message: [
+                compare('기간 평균', stats.mean),
+                compare('최근 60일 평균', last.ma60)
+            ].filter(Boolean).join(' '),
+            figures: [
                 finite(stats.mean)
-                    ? ` 기간 평균은 ${won(stats.mean)}입니다.`
-                    : ''
-            )
-        );
+                    ? `기간 평균은 ${won(stats.mean)}입니다.`
+                    : '',
+                ma
+            ].filter(Boolean).join(' ')
+        });
 
-        add(
-            '최근 환율 위치',
-            recent
-        );
-
-        add(
-            '환율 변동 정도',
-
-            (
+        add('최근 변동 폭', {
+            ...easy.rolling,
+            figures: [
                 finite(stats.std)
-
-                    ? `환율 수준의 표준편차는 ${won(stats.std)}으로 ` +
-                    '평균 주변의 흩어짐 정도를 나타냅니다. '
-
-                    : ''
-            ) +
-
-            rolling
-        );
-
-        add(
-            '주요 환율 분포',
-            distribution
-        );
-
-        add(
-            '이상치 분석',
-            boxText
-        );
+                    ? '평균에서 벗어난 정도(표준편차)는 ' +
+                      `${won(stats.std)}입니다.`
+                    : '',
+                easy.rolling.figures
+            ].filter(Boolean).join(' ')
+        });
 
     }
 
@@ -1561,15 +1882,7 @@
         const moved = hasChange ? rounded(change) : 0;
         const tone = moved > 0 ? 'an-up' : moved < 0 ? 'an-down' : '';
 
-        // 상자그림의 하위·상위 25% 경계로 위치 판단
-        const level =
-            !hasRange || !finite(box.q1) || !finite(box.q3)
-                ? null
-                : last.rate < box.q1
-                    ? '낮은 편'
-                    : last.rate > box.q3
-                        ? '높은 편'
-                        : '중간 수준';
+        const level = hasRange ? rateLevel(last.rate, box) : null;
 
         const headline = $('anHeadline');
 
@@ -1666,21 +1979,14 @@
             );
         }
 
-        const short = last.volatility20_pct;
-        const long = last.volatility60_pct;
+        const swing = swingChange(last);
 
-        if (finite(short) && finite(long) && long > 0) {
-            // 차이가 10% 이내면 비슷한 것으로 표시
-            const ratio = short / long;
-
+        if (swing) {
             add(
-                '최근 출렁임',
-                ratio < 0.9
-                    ? '잠잠해짐'
-                    : ratio > 1.1
-                        ? '커짐'
-                        : '비슷함',
-                `20일 변동성 ${pct(short)}, 60일 변동성 ${pct(long)}입니다.`
+                '최근 변동 폭',
+                {down: '줄어듦', up: '커짐', same: '비슷함'}[swing],
+                `20일 변동성 ${pct(last.volatility20_pct)}, ` +
+                `60일 변동성 ${pct(last.volatility60_pct)}입니다.`
             );
         }
     }
@@ -1804,11 +2110,7 @@
 
             node.textContent = fmt(
                 value,
-                node.dataset.format,
-
-                node.classList.contains('an-kpi')
-                    ? 2
-                    : 4
+                node.dataset.format
             );
 
             node.classList.toggle(
@@ -1831,7 +2133,7 @@
         $('anMissingDates').textContent =
             (
                 result.quality.unobserved_weekdays || []
-            ).join(', ') || '없음';
+            ).map(window.jpyDates.dots).join(', ') || '없음';
 
         $('anResults').hidden = false;
 
