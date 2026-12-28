@@ -524,6 +524,30 @@ class NewsAnalysisServiceTests(TestCase):
             "",
         )
 
+    # 한국은행 금리 인상을 엔화 강세로 분류한 결과 거부
+    def test_opposite_rate_impact_not_saved(self):
+
+        self.mock_ai.return_value = self.result.model_copy(
+            update={
+                "summary": (
+                    "한국은행은 기준금리를 3.00%에서 3.25%로 "
+                    "인상하기로 결정했습니다."
+                ),
+                "impact": "STRONG",
+            },
+        )
+
+        summary = analyze_pending_news()
+
+        self.news.refresh_from_db()
+
+        self.assertEqual(summary["failed_count"], 1)
+        self.assertEqual(
+            self.news.analysis_status,
+            News.AnalysisStatus.FAILED,
+        )
+        self.assertEqual(self.news.summary, "")
+
     # 13. 최근 7일 및 기관 필터링
     def test_candidate_selection(self):
 

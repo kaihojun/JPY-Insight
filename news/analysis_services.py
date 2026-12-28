@@ -44,6 +44,7 @@ from news.exceptions import (
 
 from news.analysis_validation import (
     validate_analysis_article_text,
+    validate_rate_impact,
 )
 
 from news.models import News
@@ -268,6 +269,8 @@ def save_analysis_result(
         raise AIResponseError(
             "AI 분석 대기 상태가 아닙니다."
         )
+
+    validate_rate_impact(result)
 
     # 실제 발생일이 뉴스 발행일 이후라면
     # 잘못 추출된 날짜일 가능성이 있으므로 저장하지 않는다.

@@ -192,8 +192,12 @@ UNCERTAIN으로 분류합니다.
 STRONG과 WEAK는 원화가 아니라 엔화 기준입니다.
 원화 강세 요인은 엔화 약세 요인(WEAK)이고,
 원화 약세 요인은 엔화 강세 요인(STRONG)입니다.
-예: 한국의 기준금리 인상은 원화 강세 요인이므로
-STRONG의 근거가 될 수 없습니다.
+한국의 기준금리 인상은 원화 강세 요인이므로
+한국의 기준금리 인상만 근거라면
+WEAK 또는 UNCERTAIN만 선택합니다.
+한국의 기준금리 인하는 원화 약세 요인이므로
+한국의 기준금리 인하만 근거라면
+STRONG 또는 UNCERTAIN만 선택합니다.
 다른 요인과 상충하면 UNCERTAIN으로 분류합니다.
 
 원/달러 환율은 원화와 달러의 비교일 뿐입니다.
@@ -413,6 +417,17 @@ def build_data_prompt(payload: dict) -> str:
     )
 
 
+IMPACT_REMINDER = """
+
+위 JSON 데이터는 여기서 끝났습니다.
+impact를 정하기 전에 다음 규칙을 다시 확인하세요.
+- STRONG은 엔화 강세, WEAK는 엔화 약세입니다. 원화 기준이 아닙니다.
+- 원화 강세 요인만 있으면 WEAK 또는 UNCERTAIN입니다. STRONG이 아닙니다.
+- 원화 약세 요인만 있으면 STRONG 또는 UNCERTAIN입니다. WEAK가 아닙니다.
+- 엔화와 원화를 비교할 근거가 부족하면 UNCERTAIN입니다.
+"""
+
+
 # ==================================================
 # 개별 뉴스 분석 Prompt 생성
 # ==================================================
@@ -469,7 +484,8 @@ def build_news_analysis_prompt(
         "source_excerpt": source_excerpt,
     }
 
-    return build_data_prompt(payload)
+    # 원문이 길면 앞의 규칙이 덜 지켜져 방향 규칙을 끝에 한 번 더 둔다.
+    return build_data_prompt(payload) + IMPACT_REMINDER
 
 
 # ==================================================

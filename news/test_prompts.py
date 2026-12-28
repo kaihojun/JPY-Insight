@@ -18,6 +18,7 @@ from news.prompts import (
     NEWS_ANALYSIS_SYSTEM_INSTRUCTION,
     DAILY_BRIEFING_SYSTEM_INSTRUCTION,
     BriefingNewsInput,
+    IMPACT_REMINDER,
     build_news_analysis_prompt,
     build_daily_briefing_prompt,
 )
@@ -30,7 +31,8 @@ def extract_payload(prompt: str) -> dict:
 
     _, json_text = prompt.split("\n", 1)
 
-    return json.loads(json_text)
+    # 뉴스 Prompt는 JSON 뒤에 방향 규칙이 이어진다.
+    return json.JSONDecoder().raw_decode(json_text)[0]
 
 
 class NewsAnalysisPromptTests(SimpleTestCase):
@@ -59,6 +61,18 @@ class NewsAnalysisPromptTests(SimpleTestCase):
 
         return build_news_analysis_prompt(
             **data
+        )
+
+    # 엔화 방향 규칙은 긴 원문 뒤에 한 번 더 온다
+    def test_impact_reminder_after_article(self):
+
+        prompt = self.build_prompt()
+
+        self.assertTrue(prompt.endswith(IMPACT_REMINDER))
+
+        self.assertNotIn(
+            "위 JSON 데이터는 여기서 끝났습니다",
+            json.dumps(extract_payload(prompt), ensure_ascii=False),
         )
 
     # 1. 정상 뉴스 Prompt 생성
@@ -465,6 +479,8 @@ class SystemInstructionTests(SimpleTestCase):
             "원화 강세 요인은 엔화 약세 요인(WEAK)",
             "원화 약세 요인은 엔화 강세 요인(STRONG)",
             "원/달러 환율은 원화와 달러의 비교일 뿐",
+            "WEAK 또는 UNCERTAIN만 선택합니다",
+            "STRONG 또는 UNCERTAIN만 선택합니다",
             "미국의 금리 인상은 WEAK의 근거가 아니며",
         ):
 
