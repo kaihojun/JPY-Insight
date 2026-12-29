@@ -9,7 +9,7 @@ JPY Insight는 엔화 관련 경제 뉴스와 환율 데이터를 자동 수집�
 - 2026-12-22: RAG 기반 경제 뉴스 질의응답 및 별도 요청 예산 관리 추가, ChromaDB 서버 연결·최근 뉴스 검색·본문 인용 검증 개선, 질문 잔여량·출처 이동 UI 및 일별 자동 증분 인덱싱 추가
 - 2026-12-23: AWS EC2 기반 Ubuntu 서버 배포, Gunicorn·Caddy·systemd 운영 환경 구성, HTTPS 적용, 데이터 이전 및 RAG 인덱싱, AWS Budgets 비용 관리 설정
 - 최종 제공 기능: 환율 조회 및 데이터 수집, 투자 기록 및 손익 관리, AI 경제 뉴스 분석 및 브리핑, RAG 기반 질의응답, 환율 통계 분석 및 시각화
-- ARIMA 환율 예측은 별도로 구현·검증했으나 최종 서비스에서는 비활성화했습니다. 목표 환율 알림은 최종 제공 범위에 포함하지 않습니다.
+- 목표 환율 알림은 최종 제공 범위에 포함하지 않습니다.
 
 ## 1. 주요 기능
 
@@ -36,7 +36,6 @@ JPY Insight는 엔화 관련 경제 뉴스와 환율 데이터를 자동 수집�
 | RAG | Gemini Embedding (`gemini-embedding-001`), ChromaDB, 코사인 유사도 검색 |
 | Testing | Django TestCase, SimpleTestCase, unittest.mock |
 | Infrastructure / Deployment | AWS EC2, Amazon EBS, Ubuntu Server 24.04 LTS, Gunicorn, Caddy, systemd, AWS Budgets |
-| Experimental Forecast | statsmodels, scikit-learn (예측 기능 비활성화) |
 
 정확한 패키지 버전은 `requirements.txt`를 기준으로 하며 RAG의 추가 의존성(ChromaDB)은 `requirements-rag.txt`에서 관리합니다.
 
@@ -406,12 +405,11 @@ JPY-Insight/
 ├── portfolio/     # 투자 거래 및 금융 계산
 ├── news/          # RSS 수집·HTML/PDF 처리·AI 분석·브리핑·RAG
 ├── analytics/     # 환율 통계 분석
-├── forecast/      # ARIMA 예측 실험 및 테스트 (웹 기능 비활성화)
 ├── alerts/        # 목표 환율 알림 확장용 (미제공)
 ├── config/        # Django 설정 및 URL
 ├── templates/     # 화면 템플릿
 ├── static/        # CSS, JavaScript, 이미지
-├── scripts/       # 분석 환경 및 예측 검증 스크립트
+├── scripts/       # 분석 환경·API 연결·RAG 확인 스크립트
 ├── .env.example
 ├── manage.py
 ├── requirements.txt
@@ -661,18 +659,16 @@ python manage.py index_rag_news --limit 30
 
 ## 13. 자동화 테스트
 
-개발 중 작성한 Django 앱 테스트를 최종 서비스 제공 범위와 예측 실험 범위로 분리하여 관리합니다.
+Django 앱별 자동화 테스트로 주요 기능을 검증합니다.
 
 | 범위 | 테스트 수 |
 |---|---:|
 | 기존 최종 서비스 범위 테스트 | 641 |
 | RAG 테스트 (기존 11 + 안정화 8 + UI·자동 인덱싱 12 + 인용 정규화 1) | 32 |
 | 뉴스 스케줄러 자동 인덱싱 연계 추가 테스트 | 1 |
-| 최종 서비스 범위 및 alerts 기본 검증 합계 (2026-12-22) | **674** |
-| ARIMA 예측 관련 테스트 (forecast, 이전 집계) | 214 |
-| 전체 개발 과정의 Django 앱 테스트 (합산) | 888 |
+| Django 앱 테스트 합계 | **674** |
 
-2026-12-22 RAG 구현 및 예산 분리 후 최종 서비스 범위와 alerts를 포함한 테스트 652개를 실행했습니다. 이후 RAG 안정화 검증에서 Linux/Python 3.12 환경으로 **660개 실행, 실패 0개, 건너뜀 1개**를 확인했습니다. RAG 자체 테스트 19개는 모두 통과했으며 ChromaDB 1.5.9를 사용한 프로세스 간 색인 갱신 즉시 검색과 기존 로컬 색인 재사용 검증도 통과했습니다. 이후 UI 및 자동 증분 인덱싱 테스트 13개를 추가하여 Linux/Python 3.12에서 **673개 실행, 실패 0개, 건너뜀 1개**를 확인했습니다. 신규 기능의 Gemini API 응답·자동 색인 호출은 Mock을 사용해 검증했으며 실제 자동 색인 및 Windows UI 시연은 별도로 확인해야 합니다. 887개는 이전 예측 실험 테스트 214개를 합산한 집계이며 전부를 같은 시점에 실행해 통과했다는 의미는 아닙니다. 수동 검증 스크립트는 포함하지 않습니다. 최신 수정 사항을 포함한 테스트 결과는 다음 명령으로 확인할 수 있습니다.
+2026-12-22 RAG 구현 및 예산 분리 후 최종 서비스 범위와 alerts를 포함한 테스트 652개를 실행했습니다. 이후 RAG 안정화 검증에서 Linux/Python 3.12 환경으로 **660개 실행, 실패 0개, 건너뜀 1개**를 확인했습니다. RAG 자체 테스트 19개는 모두 통과했으며 ChromaDB 1.5.9를 사용한 프로세스 간 색인 갱신 즉시 검색과 기존 로컬 색인 재사용 검증도 통과했습니다. 이후 UI 및 자동 증분 인덱싱 테스트 13개를 추가하여 Linux/Python 3.12에서 **673개 실행, 실패 0개, 건너뜀 1개**를 확인했습니다. 신규 기능의 Gemini API 응답·자동 색인 호출은 Mock을 사용해 검증했으며 실제 자동 색인 및 Windows UI 시연은 별도로 확인해야 합니다. 2026-12-29 Windows/Python 3.13에서 전체 **674개 실행, 실패 0개, 건너뜀 1개**를 확인했습니다. 수동 검증 스크립트는 포함하지 않습니다. 최신 수정 사항을 포함한 테스트 결과는 다음 명령으로 확인할 수 있습니다.
 
 ```powershell
 python manage.py check
@@ -686,9 +682,6 @@ python manage.py test news.test_rag news.test_rag_polish news.test_ai_scheduler 
 
 # ChromaDB 서버 실행 상태에서 프로세스 간 색인 반영 검증 (Gemini 호출 없음)
 python scripts/check_rag_http.py
-
-# 예측 실험 테스트 (웹 기능 활성화와 별개)
-python manage.py test forecast -v 2
 ```
 
 외부 RSS 및 AI 요청을 Mock으로 대체한 테스트는 실제 제공처의 요청량을 소모하지 않습니다. Django 테스트 DB와 실제 개발 DB를 분리하고, 화면 및 반응형 UI는 별도의 수동 검증으로 확인합니다.
@@ -699,7 +692,6 @@ python manage.py test forecast -v 2
 - **RAG 고도화:** 검색 품질 평가 데이터셋 구축, 검색 결과 출처 다양성 개선, 유사도 기준 조정 및 검색·답변 정확도 개선을 후속 과제로 남겨두었습니다.
 - **경제 이벤트 분석:** 주요 경제 지표를 추가 수집하고 통계적 분석 기법을 확대할 예정입니다.
 - **운영 환경:** 로컬 개발 후 AWS EC2 환경에 배포하여 외부 HTTPS 접속을 확인했습니다. 향후 서버 모니터링, 자동 백업 및 장기 운영 안정성 검증을 개선할 예정입니다.
-- **예측:** ARIMA 모델 학습·평가 및 백테스트 관련 코드와 테스트를 보존하되 현재 웹 서비스에는 제공하지 않습니다.
 
 ## 15. 유지보수 및 주의 사항
 
