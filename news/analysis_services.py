@@ -43,6 +43,7 @@ from news.exceptions import (
 )
 
 from news.analysis_validation import (
+    get_record_release_date,
     validate_analysis_article_text,
     validate_rate_impact,
 )
@@ -308,6 +309,13 @@ def save_analysis_result(
     news.is_key_event = result.is_key_event
 
     news.event_date = result.event_date
+
+    # 의사록은 회의일이 아니라 공개일을 이벤트 날짜로 사용한다.
+    if result.is_key_event:
+
+        news.event_date = (
+            get_record_release_date(news) or result.event_date
+        )
 
     news.analysis_status = (
         News.AnalysisStatus.COMPLETED

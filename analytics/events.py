@@ -8,7 +8,8 @@ from urllib.parse import urlsplit
 from news.constants import AI_ANALYSIS_SOURCE_POLICY
 
 from .constants import (
-    HIGHLIGHT_COUNT, HIGHLIGHT_JAPAN_COUNT, JAPAN_SOURCES, ROUTINE_REPORTS,
+    FED_SPEECH_PREFIX, HIGHLIGHT_COUNT, HIGHLIGHT_JAPAN_COUNT, JAPAN_SOURCES,
+    MINOR_REPORTS, ROUTINE_REPORTS,
 )
 from .exceptions import AnalyticsDataError
 from .returns import validate_rate_frame
@@ -37,6 +38,16 @@ def _is_routine_report(row):
     title = (row.get("title") or "").strip()
     return any(row.get("source") == source and title.startswith(prefix)
                for source, prefix in ROUTINE_REPORTS)
+
+
+def _is_minor_report(row):
+    title = row.get("title") or ""
+    if any(row.get("source") == source and phrase in title
+           for source, phrase in MINOR_REPORTS):
+        return True
+    url = _safe_source_url(row.get("source_url"))
+    return (row.get("source") == "Federal Reserve" and url is not None
+            and urlsplit(url).path.startswith(FED_SPEECH_PREFIX))
 
 
 def _point(dates, rates, index, event_date):
@@ -93,7 +104,8 @@ def match_economic_events(df, rows, start_date, end_date):
         if (row.get("analysis_status") != "COMPLETED"
                 or row.get("analysis_allowed") is not True
                 or row.get("is_key_event") is not True
-                or _is_routine_report(row)):
+                or _is_routine_report(row)
+                or _is_minor_report(row)):
             continue
         event_date = row.get("event_date")
         published = row.get("published_at")

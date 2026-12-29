@@ -1,5 +1,7 @@
 import re
 
+from zoneinfo import ZoneInfo
+
 from news.constants import (
     AI_ARTICLE_MIN_CHARS,
     AI_PDF_MAX_CHARS,
@@ -17,6 +19,11 @@ RATE_CHANGE = re.compile(
 RATE_DECISION = re.compile(
     r"기준금리(?:를|을)?\s*(?:\d+(?:\.\d+)?%p\s*)?"
     r"(인상|인하)(?:\s*결정|하기로|했|하였)"
+)
+
+# 회의 내용을 나중에 공개하는 자료
+MEETING_RECORD_TITLE = re.compile(
+    r"^Minutes of |^Summary of Opinions at |금융통화위원회 의사록"
 )
 
 KOREAN_CENTRAL_BANK = ("한국은행", "금융통화위원회", "금통위")
@@ -48,6 +55,29 @@ def validate_analysis_article_text(text: str) -> None:
         raise AIArticlePolicyError(
             "분석용 원문 길이 제한을 초과했습니다."
         )
+
+
+def get_record_release_date(news):
+    """
+    의사록과 주요 의견의 공개일을 반환한다. 다른 자료는 None을 반환한다.
+
+    AI가 회의 개최일을 넣는 경우가 많아 발행 시각으로 정한다.
+    연준은 다른 연준 자료와 같이 미국 날짜를 사용한다.
+    """
+
+    if (
+        news.published_at is None
+        or MEETING_RECORD_TITLE.search(news.title) is None
+    ):
+        return None
+
+    zone = (
+        "America/New_York"
+        if news.source == "Federal Reserve"
+        else "Asia/Seoul"
+    )
+
+    return news.published_at.astimezone(ZoneInfo(zone)).date()
 
 
 def find_korean_rate_directions(text: str) -> set:

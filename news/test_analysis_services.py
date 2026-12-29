@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import date, datetime, timedelta, timezone as dt_timezone
 from unittest.mock import patch
 
 from django.test import TestCase, override_settings
@@ -525,6 +525,69 @@ class NewsAnalysisServiceTests(TestCase):
         )
 
     # 한국은행 금리 인상을 엔화 강세로 분류한 결과 거부
+    def test_meeting_record_uses_release_date(self):
+
+        cases = (
+            (
+                "Bank of Japan",
+                "Summary of Opinions at the Monetary Policy Meeting",
+                datetime(2026, 12, 27, 23, 50, tzinfo=dt_timezone.utc),
+                date(2026, 12, 28),
+            ),
+            (
+                "Bank of Korea",
+                "금융통화위원회 의사록(2026년 제23차)",
+                datetime(2026, 12, 15, 7, tzinfo=dt_timezone.utc),
+                date(2026, 12, 15),
+            ),
+            # 연준은 미국 날짜: 한국 시간으로는 11월 19일
+            (
+                "Federal Reserve",
+                "Minutes of the Federal Open Market Committee",
+                datetime(2026, 11, 18, 19, tzinfo=dt_timezone.utc),
+                date(2026, 11, 18),
+            ),
+            # 의사록이 아니면 AI가 정한 날짜를 유지
+            (
+                "Bank of Japan",
+                "Change in the Guideline for Money Market Operations",
+                datetime(2026, 12, 18, 4, tzinfo=dt_timezone.utc),
+                date(2026, 10, 30),
+            ),
+        )
+
+        for is_key_event in (True, False):
+            for number, (source, title, published, expected) in enumerate(cases):
+                with self.subTest(title=title, is_key_event=is_key_event):
+
+                    news = self.create_news(
+                        title=title,
+                        source=source,
+                        source_url=(
+                            f"https://example.com/{is_key_event}/{number}"
+                        ),
+                        published_at=published,
+                        analysis_status=News.AnalysisStatus.PENDING,
+                        analysis_allowed=True,
+                    )
+
+                    save_analysis_result(
+                        news.id,
+                        self.result.model_copy(update={
+                            "is_key_event": is_key_event,
+                            "event_date": (
+                                date(2026, 10, 30) if is_key_event else None
+                            ),
+                        }),
+                    )
+
+                    news.refresh_from_db()
+
+                    self.assertEqual(
+                        news.event_date,
+                        expected if is_key_event else None,
+                    )
+
     def test_opposite_rate_impact_not_saved(self):
 
         self.mock_ai.return_value = self.result.model_copy(

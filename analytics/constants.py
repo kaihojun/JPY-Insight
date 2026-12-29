@@ -15,3 +15,17 @@ ROUTINE_REPORTS = (
     ("Ministry of Finance Japan",
      "International Transactions in Securities (Weekly"),
 )
+
+# 엔화 환율과 관련이 적어 주요 이벤트에서 제외하는 자료 (제목에 포함된 말)
+MINOR_REPORTS = (
+    ("Bank of Japan", "Services Producer Price Index"),
+    ("Ministry of Finance Japan", "International Reserves/Foreign Currency Liquidity"),
+    ("Bank of Korea", "금융안정보고서"),
+    ("Bank of Korea", "통화신용정책 운영방향"),
+    ("Federal Reserve", "discount rate meetings"),
+    ("Bureau of Economic Analysis", "U.S. International Trade in Goods"),
+    ("Bureau of Economic Analysis", "U.S. International Transactions"),
+)
+
+# 연준 인사의 개별 연설도 제외 (금리 결정과 의사록은 표시)
+FED_SPEECH_PREFIX = "/newsevents/speech/"

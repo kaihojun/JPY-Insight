@@ -55,6 +55,42 @@ class EconomicEventTests(unittest.TestCase):
         self.assertEqual([e["news_id"] for e in result["events"]], [2, 3])
         self.assertEqual(result["event_count"], 2)
 
+    def test_minor_reports_excluded(self):
+        boj, fed = "Bank of Japan", "Federal Reserve"
+        bea = "Bureau of Economic Analysis"
+        minor = [
+            (boj, "Services Producer Price Index (Nov.)"),
+            ("Ministry of Finance Japan",
+             "International Reserves/Foreign Currency Liquidity (as of the end of November 2026)"),
+            ("Bank of Korea", "「금융안정보고서」(2026년 12월)"),
+            ("Bank of Korea", "[보도자료] 2027년 통화신용정책 운영방향"),
+            (fed, "Minutes of the Board's discount rate meetings on October 19"),
+            (bea, "U.S. International Trade in Goods and Services, October 2026"),
+            (bea, "U.S. International Transactions and Investment Position"),
+        ]
+        kept = [
+            (boj, "Corporate Goods Price Index (Nov.)"),
+            (boj, "Summary of Opinions at the Monetary Policy Meeting"),
+            (fed, "Minutes of the Federal Open Market Committee"),
+            (bea, "Personal Income and Outlays, November 2026"),
+            (fed, "Services Producer Price Index (Nov.)"),
+        ]
+        rows = [self.row(id=i, source=source, title=title)
+                for i, (source, title) in enumerate(minor + kept, start=1)]
+        result = self.run_match(rows=rows)
+        self.assertEqual([e["news_id"] for e in result["events"]],
+                         list(range(len(minor) + 1, len(rows) + 1)))
+
+    def test_fed_speech_excluded(self):
+        url = "https://www.federalreserve.gov/newsevents/"
+        rows = [
+            self.row(id=1, source_url=url + "speech/bowman20261216a.htm"),
+            self.row(id=2, source_url=url + "pressreleases/monetary20261209a.htm"),
+            self.row(id=3, source="Bank of Japan",
+                     source_url="https://www.boj.or.jp/en/about/press/koen_2026/ko261224a.htm"),
+        ]
+        self.assertEqual([e["news_id"] for e in self.run_match(rows=rows)["events"]], [2, 3])
+
     def highlights(self, *items, boj=False):
         rows = [self.row(day, id=i, source=source)
                 for i, (day, source) in enumerate(items, start=1)]
