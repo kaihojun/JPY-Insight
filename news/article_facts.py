@@ -3,6 +3,7 @@ import re
 
 from urllib.parse import urlsplit
 
+from news.constants import BOJ_FULL_TEXT_PATH
 from news.exceptions import AIArticlePolicyError
 
 
@@ -404,6 +405,10 @@ def prepare_analysis_input(
 
     elif source == "Bank of Japan":
 
+        if BOJ_FULL_TEXT_PATH.fullmatch(urlsplit(url).path):
+            return article_text
+
+        # 그 밖의 자료는 확인된 단칸 수치만 사용
         facts = extract_boj_facts(article_text)
 
     else:

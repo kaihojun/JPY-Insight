@@ -136,6 +136,30 @@ class ArticleAnalysisPolicyTests(SimpleTestCase):
 
     @patch.dict(
         "news.analysis_policy.AI_ANALYSIS_SOURCE_POLICY",
+        {"Bank of Japan": True},
+    )
+    def test_boj_research_papers_excluded(self):
+
+        for path, allowed in (
+            ("/en/research/wps_rev/wps_2026/wp26e15.htm", False),
+            ("/en/research/wps_rev/rev_2026/rev26e14.htm", False),
+            ("/en/mopo/mpmdeci/mpr_2026/k261218a.pdf", True),
+            ("/en/about/press/koen_2026/ko261224a.htm", True),
+            ("/en/research/research_data/cpi/index.htm", True),
+        ):
+
+            with self.subTest(path=path):
+
+                self.assertEqual(
+                    is_article_analysis_allowed(
+                        "Bank of Japan",
+                        f"https://www.boj.or.jp{path}",
+                    ),
+                    allowed,
+                )
+
+    @patch.dict(
+        "news.analysis_policy.AI_ANALYSIS_SOURCE_POLICY",
         {"Bank of Korea": True},
     )
     def test_bok_source_enabled(self):

@@ -7,6 +7,7 @@ from news.constants import (
     FED_SPEECH_PATH,
     MOF_ARTICLE_PATH,
     BOJ_APPROVED_ARTICLE_URLS,
+    BOJ_RESEARCH_PAPER_PATH,
     BOK_APPROVED_ARTICLE_URLS,
 )
 
@@ -78,6 +79,10 @@ def is_article_analysis_allowed(
 
     # 일본은행
     if source == "Bank of Japan":
+
+        # 연구 논문은 저자가 따로 있을 수 있어 분석하지 않는다.
+        if parsed.path.startswith(BOJ_RESEARCH_PAPER_PATH):
+            return False
 
         if url in BOJ_APPROVED_ARTICLE_URLS:
             return True

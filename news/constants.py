@@ -519,6 +519,23 @@ AI_ANALYSIS_SOURCE_POLICY = {
 # 개별적으로 AI 이용 범위를 확인한 일본은행 자료
 BOJ_APPROVED_ARTICLE_URLS = frozenset()
 
+# 일본은행 연구 논문(Working Paper, BOJ Review 등) 경로
+BOJ_RESEARCH_PAPER_PATH = "/en/research/wps_rev/"
+
+# 본문 전체를 분석하는 일본은행 주요 자료 경로
+BOJ_FULL_TEXT_PATH = re.compile(
+    r"/en/(?:"
+    # 금융정책결정 (국채 매입 일정과 참고 자료는 제외)
+    r"mopo/mpmdeci/(?:mpr|state)_\d{4}/k\d{6}a"
+    # 금융정책회의 주요 의견과 의사록
+    r"|mopo/mpmsche_minu/(?:opinion_\d{4}/opi|minu_\d{4}/g)\d{6}"
+    # 총재·부총재·심의위원 연설
+    r"|about/press/koen_\d{4}/ko\d{6}[a-z]"
+    # 기업물가지수와 기업서비스물가지수
+    r"|statistics/pi/(?:cgpi_release/cgpi|cspi_release/sppi)\d{4}"
+    r")\.(?:pdf|htm)"
+)
+
 
 # 개별적으로 AI 이용 범위를 확인한 한국은행 자료
 BOK_APPROVED_ARTICLE_URLS = frozenset()

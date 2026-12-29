@@ -103,6 +103,49 @@ Manufacturing | 24 | 21 | 27 | 3 | 23 | -4 | 23 | 18 | 25 | 2 | 18 | -7 | 14 | 1
             text,
         )
 
+    def test_boj_major_documents_use_full_text(self):
+
+        text = "The Policy Board decided the guideline."
+
+        for path in (
+            "/en/mopo/mpmdeci/mpr_2026/k261218a.pdf",
+            "/en/mopo/mpmsche_minu/opinion_2026/opi261218.pdf",
+            "/en/mopo/mpmsche_minu/minu_2026/g261030.pdf",
+            "/en/about/press/koen_2026/ko261224a.htm",
+            "/en/statistics/pi/cgpi_release/cgpi2611.pdf",
+            "/en/statistics/pi/cspi_release/sppi2611.pdf",
+        ):
+
+            with self.subTest(path=path):
+
+                self.assertEqual(
+                    prepare_analysis_input(
+                        "Bank of Japan",
+                        text,
+                        f"https://www.boj.or.jp{path}",
+                    ),
+                    text,
+                )
+
+    def test_boj_minor_documents_not_sent_as_full_text(self):
+
+        for path in (
+            # 국채 매입 일정, 참고 자료, 대출 금리 통계
+            "/en/mopo/mpmdeci/mpr_2026/mpr261225a.pdf",
+            "/en/mopo/mpmdeci/mpr_2026/k261218b.pdf",
+            "/en/statistics/dl/loan/yaku/yaku2610.pdf",
+        ):
+
+            with self.subTest(path=path):
+
+                with self.assertRaises(AIArticlePolicyError):
+
+                    prepare_analysis_input(
+                        "Bank of Japan",
+                        "Schedule of outright purchases.",
+                        f"https://www.boj.or.jp{path}",
+                    )
+
     def test_bok_daily_market_sends_facts_and_commentary(self):
 
         payload = json.loads(
