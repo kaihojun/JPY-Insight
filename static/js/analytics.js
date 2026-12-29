@@ -805,6 +805,19 @@
         UNCERTAIN: '영향 불확실'
     };
 
+    // 엔화 영향 배지 (색상은 뉴스 화면과 동일)
+    function impactBadge(event, extraClass = '') {
+        const impact = Object.hasOwn(impacts, event.impact)
+            ? event.impact
+            : 'UNCERTAIN';
+
+        return element(
+            'span',
+            impacts[impact],
+            `an-impact an-impact-${impact.toLowerCase()} ${extraClass}`.trim()
+        );
+    }
+
     // 뉴스 링크 유효성 확인
     function safeLink(value) {
         if (
@@ -862,6 +875,8 @@
 
         if (event) {
             detail.append(
+                impactBadge(event, 'an-impact-lg mb-2'),
+
                 element(
                     'h6',
                     event.title,
@@ -872,8 +887,7 @@
                     'p',
                     `${window.jpyDates.dots(event.event_date)} · ` +
                     `${sourceLabels[event.source] || event.source} · ` +
-                    `${event.category} · ` +
-                    `${impacts[event.impact] || '영향 불확실'}`,
+                    `${event.category}`,
                     'an-note'
                 )
             );
@@ -1290,6 +1304,8 @@
                 `${window.jpyDates.dots(event.event_date)} · ` +
                 (sourceLabels[event.source] || event.source)
             );
+
+            meta.append(' ', impactBadge(event));
 
             text.append(meta, element('strong', event.title));
 
